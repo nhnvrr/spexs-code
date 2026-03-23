@@ -16,9 +16,6 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages/db/node_modules ./packages/db/node_modules
-COPY --from=deps /app/packages/trpc/node_modules ./packages/trpc/node_modules
-COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 
 COPY tsconfig.base.json ./
 COPY packages/db ./packages/db
@@ -43,14 +40,11 @@ COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/db/dist ./packages/db/dist
 COPY --from=builder /app/packages/db/package.json ./packages/db/package.json
-COPY --from=builder /app/packages/db/node_modules ./packages/db/node_modules
 COPY --from=builder /app/packages/db/prisma ./packages/db/prisma
 COPY --from=builder /app/packages/trpc/dist ./packages/trpc/dist
 COPY --from=builder /app/packages/trpc/package.json ./packages/trpc/package.json
-COPY --from=builder /app/packages/trpc/node_modules ./packages/trpc/node_modules
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
-COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
 
 EXPOSE 3001
 CMD ["node", "apps/api/dist/main.js"]
