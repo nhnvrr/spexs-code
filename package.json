@@ -9,8 +9,6 @@
     "dev:web": "pnpm build:packages && pnpm --filter @repo/web dev",
     "build:packages": "pnpm --filter @repo/db generate && pnpm --filter @repo/db build && pnpm --filter @repo/trpc build",
     "build": "pnpm build:packages && pnpm --parallel --filter './apps/*' build",
-    "railway:build": "pnpm build:packages && pnpm --filter @repo/api build",
-    "railway:start": "sh -c 'pnpm --filter @repo/db exec prisma db push && pnpm --filter @repo/api start'",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @repo/db generate",

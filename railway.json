@@ -1,11 +1,11 @@
 {
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
-    "builder": "NIXPACKS",
-    "buildCommand": "pnpm railway:build"
+    "builder": "RAILPACK",
+    "buildCommand": "pnpm build:packages && pnpm --filter @repo/api build"
   },
   "deploy": {
-    "startCommand": "pnpm railway:start",
+    "startCommand": "sh -c \"pnpm --filter @repo/db exec prisma db push && pnpm --filter @repo/api start\"",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 30,
     "restartPolicyType": "ON_FAILURE",
