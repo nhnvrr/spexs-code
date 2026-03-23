@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd ../.. && pnpm build:packages && pnpm --filter @repo/api build && pnpm --filter @repo/web build",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "outputDirectory": ".next",
+  "framework": "nextjs"
+}

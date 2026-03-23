@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+.turbo
+*.tsbuildinfo
+.env
+.env.local
+packages/db/.env
+coverage
+generated
