@@ -11,6 +11,7 @@ import {
 import type { z as Zod } from 'zod'
 import type { Workflow, Recipient } from '@repo/db'
 import { openEvent } from './event.js'
+import { sendEmail } from '../notifications/email.adapter.js'
 
 type ThresholdInput = Zod.infer<typeof ThresholdWorkflowSchema>
 type VarianceInput = Zod.infer<typeof VarianceWorkflowSchema>
@@ -71,11 +72,20 @@ function buildSnapshot(workflow: Workflow, metricValue: number): Record<string, 
   return { ...base, baseValue: workflow.baseValue, deviationPercent: workflow.deviationPercent }
 }
 
-function fireNotifications(recipients: Recipient[], message: string): void {
+function fireNotifications(workflowName: string, recipients: Recipient[], message: string): void {
   void Promise.allSettled(
-    recipients.map((r) =>
-      Promise.resolve(console.log(`[notify] ${r.channel} → ${r.target}: ${message}`)),
-    ),
+    recipients.map((r) => {
+      if (r.channel === 'email') {
+        return sendEmail({
+          to: r.target,
+          subject: `Alert: ${workflowName}`,
+          text: message,
+        })
+      }
+      // in_app: MVP — local toast feedback only, no server-side delivery
+      console.log(`[notify:in_app] → ${r.target}: ${message}`)
+      return Promise.resolve()
+    }),
   )
 }
 
@@ -145,7 +155,7 @@ export const workflowRouter = router({
       const event = await openEvent(ctx.prisma, workflow.id, snapshot)
       const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
 
-      fireNotifications(workflow.recipients, message)
+      fireNotifications(workflow.name, workflow.recipients, message)
 
       return { event, message }
     }),
