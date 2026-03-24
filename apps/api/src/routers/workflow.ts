@@ -1,8 +1,16 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, publicProcedure } from '../trpc/context.js'
-import { CreateWorkflowSchema, UpdateWorkflowSchema, type ThresholdWorkflowSchema, type VarianceWorkflowSchema } from '@repo/shared'
+import {
+  CreateWorkflowSchema,
+  UpdateWorkflowSchema,
+  interpolate,
+  type ThresholdWorkflowSchema,
+  type VarianceWorkflowSchema,
+} from '@repo/shared'
 import type { z as Zod } from 'zod'
+import type { Workflow, Recipient } from '@repo/db'
+import { openEvent } from './event.js'
 
 type ThresholdInput = Zod.infer<typeof ThresholdWorkflowSchema>
 type VarianceInput = Zod.infer<typeof VarianceWorkflowSchema>
@@ -47,6 +55,27 @@ function toWorkflowData(input: Omit<ThresholdInput, 'recipients'> | Omit<Varianc
       deviationPercent: v.deviationPercent,
     }
   }
+}
+
+function buildSnapshot(workflow: Workflow, metricValue: number): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    metricName: workflow.metricName ?? '',
+    metricValue,
+  }
+  if (workflow.triggerType === 'threshold') {
+    return { ...base, operator: workflow.operator, thresholdValue: workflow.thresholdValue }
+  }
+  return { ...base, baseValue: workflow.baseValue, deviationPercent: workflow.deviationPercent }
+}
+
+function fireNotifications(recipients: Recipient[], message: string): void {
+  void Promise.allSettled(
+    recipients.map((r) =>
+      Promise.resolve(
+        console.log(`[notify] ${r.channel} → ${r.target}: ${message}`),
+      ),
+    ),
+  )
 }
 
 export const workflowRouter = router({
@@ -103,6 +132,39 @@ export const workflowRouter = router({
         where: { id: input.id },
         data: { active: !workflow.active },
       })
+    }),
+
+  trigger: publicProcedure
+    .input(z.object({ id: z.string(), metricValue: z.number().default(0) }))
+    .mutation(async ({ ctx, input }) => {
+      const workflow = await ctx.prisma.workflow.findUnique({
+        where: { id: input.id },
+        include: { recipients: true },
+      })
+      if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
+      if (!workflow.active) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Workflow is inactive' })
+      }
+
+      const snapshot = buildSnapshot(workflow, input.metricValue)
+      const event = await openEvent(ctx.prisma, workflow.id, snapshot)
+      const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
+
+      fireNotifications(workflow.recipients, message)
+
+      return { event, message }
+    }),
+
+  preview: publicProcedure
+    .input(z.object({ id: z.string(), metricValue: z.number().default(0) }))
+    .query(async ({ ctx, input }) => {
+      const workflow = await ctx.prisma.workflow.findUnique({ where: { id: input.id } })
+      if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
+
+      const snapshot = buildSnapshot(workflow, input.metricValue)
+      const message = interpolate(workflow.outputMessage, snapshot)
+
+      return { message, snapshot }
     }),
 
   delete: publicProcedure

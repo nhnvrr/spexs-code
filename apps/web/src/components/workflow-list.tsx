@@ -10,13 +10,32 @@ export interface WorkflowListItem {
   recipientCount: number
 }
 
+interface TriggerFeedback {
+  ok: boolean
+  message: string
+}
+
 interface WorkflowListProps {
   workflows: WorkflowListItem[]
   onToggle?: (id: string) => void
   togglingId?: string
+  onTrigger?: (id: string) => void
+  triggeringId?: string
+  triggerFeedback?: Record<string, TriggerFeedback>
+  onPreview?: (id: string) => void
+  previewMessages?: Record<string, string>
 }
 
-export function WorkflowList({ workflows, onToggle, togglingId }: WorkflowListProps) {
+export function WorkflowList({
+  workflows,
+  onToggle,
+  togglingId,
+  onTrigger,
+  triggeringId,
+  triggerFeedback = {},
+  onPreview,
+  previewMessages = {},
+}: WorkflowListProps) {
   if (workflows.length === 0) {
     return (
       <p style={{ color: '#fffbf5', opacity: 0.5, textAlign: 'center', padding: '2rem 0' }}>
@@ -29,6 +48,10 @@ export function WorkflowList({ workflows, onToggle, togglingId }: WorkflowListPr
     <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', listStyle: 'none', padding: 0, margin: 0 }}>
       {workflows.map((workflow) => {
         const isToggling = togglingId === workflow.id
+        const isTriggering = triggeringId === workflow.id
+        const feedback = triggerFeedback[workflow.id]
+        const preview = previewMessages[workflow.id]
+
         return (
           <li
             key={workflow.id}
@@ -36,50 +59,120 @@ export function WorkflowList({ workflows, onToggle, togglingId }: WorkflowListPr
               backgroundColor: '#313f48',
               borderRadius: '0.5rem',
               padding: '1rem 1.25rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem',
               opacity: isToggling ? 0.6 : 1,
               transition: 'opacity 0.15s',
             }}
           >
-            {/* Left: name + type + recipients */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontWeight: 600, color: '#fffbf5', margin: 0 }}>{workflow.name}</p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.3rem' }}>
-                <Badge
-                  label={workflow.triggerType}
-                  color={workflow.triggerType === 'threshold' ? '#f8c26a' : '#c27f55'}
-                  bg={workflow.triggerType === 'threshold' ? 'rgba(248,194,106,0.12)' : 'rgba(194,127,85,0.12)'}
+            {/* Main row */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+              {/* Left: name + type + recipients */}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontWeight: 600, color: '#fffbf5', margin: 0 }}>{workflow.name}</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.3rem' }}>
+                  <Badge
+                    label={workflow.triggerType}
+                    color={workflow.triggerType === 'threshold' ? '#f8c26a' : '#c27f55'}
+                    bg={workflow.triggerType === 'threshold' ? 'rgba(248,194,106,0.12)' : 'rgba(194,127,85,0.12)'}
+                  />
+                  <span style={{ fontSize: '0.78rem', color: '#fffbf5', opacity: 0.4 }}>
+                    {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: actions */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                <Toggle
+                  active={workflow.active}
+                  loading={isToggling}
+                  onToggle={() => onToggle?.(workflow.id)}
                 />
-                <span style={{ fontSize: '0.78rem', color: '#fffbf5', opacity: 0.4 }}>
-                  {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
-                </span>
+                <button
+                  onClick={() => onPreview?.(workflow.id)}
+                  title="Preview message"
+                  style={{
+                    fontSize: '0.8rem',
+                    color: '#fffbf5',
+                    background: 'none',
+                    border: '1px solid rgba(255,251,245,0.2)',
+                    borderRadius: '0.25rem',
+                    padding: '0.25rem 0.6rem',
+                    cursor: 'pointer',
+                    opacity: preview ? 1 : 0.6,
+                  }}
+                >
+                  {preview ? 'Hide' : 'Preview'}
+                </button>
+                <button
+                  onClick={() => onTrigger?.(workflow.id)}
+                  disabled={isTriggering || !workflow.active}
+                  title={workflow.active ? 'Trigger manually' : 'Workflow is inactive'}
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    color: workflow.active ? '#101922' : '#fffbf5',
+                    backgroundColor: workflow.active ? '#5fa77b' : 'transparent',
+                    border: workflow.active ? 'none' : '1px solid rgba(255,251,245,0.2)',
+                    borderRadius: '0.25rem',
+                    padding: '0.25rem 0.75rem',
+                    cursor: workflow.active && !isTriggering ? 'pointer' : 'not-allowed',
+                    opacity: isTriggering ? 0.5 : workflow.active ? 1 : 0.35,
+                    transition: 'opacity 0.15s',
+                  }}
+                >
+                  {isTriggering ? '…' : 'Trigger'}
+                </button>
+                <Link
+                  href={`/workflows/${workflow.id}/edit`}
+                  style={{
+                    fontSize: '0.8rem',
+                    color: '#f8c26a',
+                    textDecoration: 'none',
+                    padding: '0.25rem 0.6rem',
+                    border: '1px solid #f8c26a',
+                    borderRadius: '0.25rem',
+                  }}
+                >
+                  Edit
+                </Link>
               </div>
             </div>
 
-            {/* Right: toggle + edit */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-              <Toggle
-                active={workflow.active}
-                loading={isToggling}
-                onToggle={() => onToggle?.(workflow.id)}
-              />
-              <Link
-                href={`/workflows/${workflow.id}/edit`}
+            {/* Trigger feedback */}
+            {feedback && (
+              <div
                 style={{
-                  fontSize: '0.8rem',
-                  color: '#f8c26a',
-                  textDecoration: 'none',
-                  padding: '0.25rem 0.6rem',
-                  border: '1px solid #f8c26a',
+                  marginTop: '0.6rem',
+                  fontSize: '0.78rem',
+                  color: feedback.ok ? '#5fa77b' : '#e07070',
+                  padding: '0.3rem 0.6rem',
+                  backgroundColor: feedback.ok ? 'rgba(95,167,123,0.1)' : 'rgba(224,112,112,0.1)',
                   borderRadius: '0.25rem',
+                  borderLeft: `3px solid ${feedback.ok ? '#5fa77b' : '#e07070'}`,
                 }}
               >
-                Edit
-              </Link>
-            </div>
+                {feedback.message}
+              </div>
+            )}
+
+            {/* Preview panel */}
+            {preview && (
+              <div
+                style={{
+                  marginTop: '0.6rem',
+                  fontSize: '0.82rem',
+                  color: '#fffbf5',
+                  padding: '0.5rem 0.75rem',
+                  backgroundColor: 'rgba(255,251,245,0.05)',
+                  borderRadius: '0.25rem',
+                  borderLeft: '3px solid rgba(248,194,106,0.5)',
+                  fontStyle: 'italic',
+                  opacity: 0.85,
+                }}
+              >
+                {preview}
+              </div>
+            )}
           </li>
         )
       })}
@@ -125,7 +218,6 @@ function Toggle({ active, loading, onToggle }: { active: boolean; loading: boole
         padding: 0,
       }}
     >
-      {/* Track */}
       <span
         style={{
           position: 'relative',
@@ -138,7 +230,6 @@ function Toggle({ active, loading, onToggle }: { active: boolean; loading: boole
           flexShrink: 0,
         }}
       >
-        {/* Knob */}
         <span
           style={{
             position: 'absolute',
