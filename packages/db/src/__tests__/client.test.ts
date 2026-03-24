@@ -18,6 +18,7 @@ vi.mock('@prisma/client', () => {
     TriggerType: { threshold: 'threshold', variance: 'variance' },
     Operator: { gt: 'gt', lt: 'lt', gte: 'gte', lte: 'lte', eq: 'eq', neq: 'neq' },
     RecipientChannel: { in_app: 'in_app', email: 'email' },
+    EventStatus: { OPEN: 'OPEN', RESOLVED: 'RESOLVED' },
   }
 })
 
