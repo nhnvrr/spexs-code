@@ -5,7 +5,11 @@ import { toast } from 'sonner'
 import { trpc } from '@/lib/trpc'
 import { Select } from '@/components/ui'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE_OPTIONS = [
+  { value: '5', label: '5 / page' },
+  { value: '10', label: '10 / page' },
+  { value: '20', label: '20 / page' },
+]
 
 type StatusFilter = 'OPEN' | 'RESOLVED' | 'all'
 
@@ -24,13 +28,14 @@ export function EventHistory() {
   const [workflowId, setWorkflowId] = useState<string>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   const { data: workflows = [] } = trpc.workflow.list.useQuery()
   const utils = trpc.useUtils()
 
   const { data, isLoading } = trpc.event.list.useQuery({
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
     workflowId: workflowId === 'all' ? undefined : workflowId,
     status: status === 'all' ? undefined : (status as 'OPEN' | 'RESOLVED'),
   })
@@ -45,11 +50,16 @@ export function EventHistory() {
 
   const events = data?.data ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   function handleFilterChange(nextWorkflowId: string, nextStatus: StatusFilter) {
     setWorkflowId(nextWorkflowId)
     setStatus(nextStatus)
+    setPage(1)
+  }
+
+  function handlePageSizeChange(value: string) {
+    setPageSize(Number(value))
     setPage(1)
   }
 
@@ -203,16 +213,25 @@ export function EventHistory() {
         )}
 
         {/* Pagination */}
-        {totalPages > 1 && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '1rem',
-              marginTop: '1.5rem',
-            }}
-          >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: '1.5rem',
+            gap: '1rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ width: '120px' }}>
+            <Select
+              value={String(pageSize)}
+              onValueChange={handlePageSizeChange}
+              options={PAGE_SIZE_OPTIONS}
+              accent="#c07800"
+            />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
@@ -220,7 +239,7 @@ export function EventHistory() {
             >
               ← Prev
             </button>
-            <span style={{ fontSize: '0.85rem', color: '#1c1714', opacity: 0.6 }}>
+            <span style={{ fontSize: '0.85rem', color: '#1c1714', opacity: 0.6, whiteSpace: 'nowrap' }}>
               Page {page} of {totalPages}
             </span>
             <button
@@ -231,7 +250,7 @@ export function EventHistory() {
               Next →
             </button>
           </div>
-        )}
+        </div>
       </div>
     </main>
   )
@@ -244,6 +263,7 @@ function StatusBadge({ status }: { status: 'OPEN' | 'RESOLVED' }) {
     <span
       style={{
         display: 'inline-block',
+        width: 'fit-content',
         fontSize: '0.68rem',
         fontWeight: 600,
         padding: '0.1rem 0.4rem',
