@@ -41,16 +41,28 @@ model Recipient {
 }
 
 model WorkflowEvent {
-  id              String      @id @default(cuid())
+  id              String         @id @default(cuid())
   workflowId      String
-  status          EventStatus @default(OPEN)
-  triggeredAt     DateTime    @default(now())
+  status          EventStatus    @default(OPEN)
+  triggeredAt     DateTime       @default(now())
   resolvedAt      DateTime?
   snoozedUntil    DateTime?
   triggerSnapshot String
-  workflow        Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflow        Workflow       @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  comments        EventComment[]
 
   @@index([workflowId, status])
+}
+
+model EventComment {
+  id        String        @id @default(cuid())
+  eventId   String
+  author    String
+  comment   String
+  createdAt DateTime      @default(now())
+  event     WorkflowEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
 }
 
 enum TriggerType {

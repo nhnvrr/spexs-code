@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import type { PrismaClient, WorkflowEvent } from '@repo/db'
 import { router, publicProcedure } from '../trpc/context.js'
-import { ListEventsSchema, SnoozeEventSchema } from '@repo/shared'
+import { ListEventsSchema, SnoozeEventSchema, ResolveEventSchema } from '@repo/shared'
 
 // ── Internal helper ────────────────────────────────────────────────────────
 //
@@ -56,7 +56,10 @@ export const eventRouter = router({
         orderBy: { triggeredAt: 'desc' },
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: { workflow: { select: { name: true } } },
+        include: {
+          workflow: { select: { name: true } },
+          _count: { select: { comments: true } },
+        },
       }),
       ctx.prisma.workflowEvent.count({ where }),
     ])
@@ -66,21 +69,41 @@ export const eventRouter = router({
   getById: publicProcedure.input(z.object({ id: z.string() })).query(async ({ ctx, input }) => {
     const event = await ctx.prisma.workflowEvent.findUnique({
       where: { id: input.id },
-      include: { workflow: true },
+      include: {
+        workflow: true,
+        comments: { orderBy: { createdAt: 'asc' } },
+      },
     })
     if (!event) throw new TRPCError({ code: 'NOT_FOUND', message: 'Event not found' })
     return event
   }),
 
-  resolve: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+  resolve: publicProcedure.input(ResolveEventSchema).mutation(async ({ ctx, input }) => {
     const event = await ctx.prisma.workflowEvent.findUnique({ where: { id: input.id } })
     if (!event) throw new TRPCError({ code: 'NOT_FOUND', message: 'Event not found' })
     if (event.status === 'RESOLVED') {
       throw new TRPCError({ code: 'BAD_REQUEST', message: 'Event is already resolved' })
     }
+
+    const now = new Date()
+    const withComment = input.author && input.comment
+
+    if (withComment) {
+      const [updated] = await ctx.prisma.$transaction([
+        ctx.prisma.workflowEvent.update({
+          where: { id: input.id },
+          data: { status: 'RESOLVED', resolvedAt: now, snoozedUntil: null },
+        }),
+        ctx.prisma.eventComment.create({
+          data: { eventId: input.id, author: input.author!, comment: input.comment! },
+        }),
+      ])
+      return updated
+    }
+
     return ctx.prisma.workflowEvent.update({
       where: { id: input.id },
-      data: { status: 'RESOLVED', resolvedAt: new Date(), snoozedUntil: null },
+      data: { status: 'RESOLVED', resolvedAt: now, snoozedUntil: null },
     })
   }),
 
