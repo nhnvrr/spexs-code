@@ -1,83 +1,103 @@
 'use client'
 
 import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Label, TextInput, Select } from '@/components/ui'
 import type { RecipientNodeData } from '../utils/serialization'
 
-const cardStyle: React.CSSProperties = {
-  backgroundColor: '#313f48',
-  border: '2px solid #5fa77b',
-  borderRadius: '0.5rem',
-  padding: '1rem',
-  minWidth: '260px',
-  color: '#fffbf5',
-}
+const CHANNEL_OPTIONS = [
+  { value: 'email', label: 'Email' },
+  { value: 'in_app', label: 'In-app' },
+]
 
-const labelStyle: React.CSSProperties = {
-  fontSize: '0.75rem',
-  color: '#5fa77b',
-  fontWeight: 600,
-  marginBottom: '0.25rem',
-  display: 'block',
-}
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  backgroundColor: '#101922',
-  border: '1px solid #4a5a66',
-  borderRadius: '0.25rem',
-  color: '#fffbf5',
-  padding: '0.35rem 0.5rem',
-  fontSize: '0.85rem',
-  marginBottom: '0.5rem',
-  boxSizing: 'border-box',
-}
+const accent = '#5fa77b'
 
 export function RecipientNode({ data, id }: NodeProps) {
   const d = data as RecipientNodeData
+
   const update = (patch: Partial<RecipientNodeData>) => {
-    const event = new CustomEvent('node-update', { detail: { id, patch } })
-    window.dispatchEvent(event)
+    window.dispatchEvent(new CustomEvent('node-update', { detail: { id, patch } }))
   }
 
   const remove = () => {
-    const event = new CustomEvent('node-remove', { detail: { id } })
-    window.dispatchEvent(event)
+    window.dispatchEvent(new CustomEvent('node-remove', { detail: { id } }))
   }
 
   return (
-    <div style={cardStyle}>
-      <Handle type="target" position={Position.Top} style={{ backgroundColor: '#5fa77b' }} />
+    <div
+      style={{
+        backgroundColor: '#313f48',
+        border: `2px solid ${accent}`,
+        borderRadius: '0.5rem',
+        padding: '1rem',
+        minWidth: '260px',
+        color: '#fffbf5',
+      }}
+    >
+      <Handle type="target" position={Position.Top} style={{ backgroundColor: accent, border: 'none' }} />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-        <p style={{ margin: 0, fontWeight: 700, fontSize: '0.8rem', color: '#5fa77b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '0.85rem',
+        }}
+      >
+        <p
+          style={{
+            margin: 0,
+            fontWeight: 700,
+            fontSize: '0.72rem',
+            color: accent,
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+          }}
+        >
           Recipient
         </p>
         <button
           onClick={remove}
-          style={{ background: 'none', border: 'none', color: '#d36c62', cursor: 'pointer', fontSize: '1rem', padding: '0 0.25rem' }}
           title="Remove recipient"
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#d36c62',
+            cursor: 'pointer',
+            fontSize: '1.1rem',
+            lineHeight: 1,
+            padding: '0 0.1rem',
+            opacity: 0.7,
+            transition: 'opacity 0.15s',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.7')}
         >
           ×
         </button>
       </div>
 
-      <label style={labelStyle}>Channel</label>
-      <select
-        style={{ ...inputStyle }}
-        value={d.channel}
-        onChange={(e) => update({ channel: e.target.value as 'in_app' | 'email' })}
-      >
-        <option value="email">Email</option>
-        <option value="in_app">In-app</option>
-      </select>
+      <div style={{ marginBottom: '0.75rem' }}>
+        <Label accent={accent} htmlFor={`${id}-channel`}>Channel</Label>
+        <Select
+          id={`${id}-channel`}
+          value={d.channel}
+          onValueChange={(v) => update({ channel: v as 'email' | 'in_app' })}
+          options={CHANNEL_OPTIONS}
+          accent={accent}
+        />
+      </div>
 
-      <label style={labelStyle}>Target</label>
-      <input
-        style={{ ...inputStyle, marginBottom: 0 }}
-        value={d.target}
-        placeholder={d.channel === 'email' ? 'user@example.com' : 'user-id'}
-        onChange={(e) => update({ target: e.target.value })}
-      />
+      <div>
+        <Label accent={accent} htmlFor={`${id}-target`}>Target</Label>
+        <TextInput
+          id={`${id}-target`}
+          value={d.target}
+          placeholder={d.channel === 'email' ? 'user@example.com' : 'user-id'}
+          onChange={(e) => update({ target: e.target.value })}
+          onFocus={(e) => (e.currentTarget.style.borderColor = accent)}
+          onBlur={(e) => (e.currentTarget.style.borderColor = '#4a5a66')}
+        />
+      </div>
     </div>
   )
 }

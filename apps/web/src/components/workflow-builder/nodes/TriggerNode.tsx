@@ -1,119 +1,129 @@
 'use client'
 
 import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Label, TextInput, Select } from '@/components/ui'
 import type { TriggerNodeData } from '../utils/serialization'
 
-const OPERATORS = ['gt', 'lt', 'gte', 'lte', 'eq', 'neq'] as const
-const OPERATOR_LABELS: Record<string, string> = {
-  gt: '>', lt: '<', gte: '>=', lte: '<=', eq: '=', neq: '≠',
-}
+const TRIGGER_OPTIONS = [
+  { value: 'threshold', label: 'Threshold' },
+  { value: 'variance', label: 'Variance' },
+]
 
-const cardStyle: React.CSSProperties = {
-  backgroundColor: '#313f48',
-  border: '2px solid #f8c26a',
-  borderRadius: '0.5rem',
-  padding: '1rem',
-  minWidth: '260px',
-  color: '#fffbf5',
-}
+const OPERATOR_OPTIONS = [
+  { value: 'gt', label: '> greater than' },
+  { value: 'lt', label: '< less than' },
+  { value: 'gte', label: '>= greater or equal' },
+  { value: 'lte', label: '<= less or equal' },
+  { value: 'eq', label: '= equal' },
+  { value: 'neq', label: '≠ not equal' },
+]
 
-const labelStyle: React.CSSProperties = {
-  fontSize: '0.75rem',
-  color: '#f8c26a',
-  fontWeight: 600,
-  marginBottom: '0.25rem',
-  display: 'block',
-}
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  backgroundColor: '#101922',
-  border: '1px solid #4a5a66',
-  borderRadius: '0.25rem',
-  color: '#fffbf5',
-  padding: '0.35rem 0.5rem',
-  fontSize: '0.85rem',
-  marginBottom: '0.5rem',
-  boxSizing: 'border-box',
-}
+const accent = '#f8c26a'
 
 export function TriggerNode({ data, id }: NodeProps) {
   const d = data as TriggerNodeData
+
   const update = (patch: Partial<TriggerNodeData>) => {
-    const event = new CustomEvent('node-update', { detail: { id, patch } })
-    window.dispatchEvent(event)
+    window.dispatchEvent(new CustomEvent('node-update', { detail: { id, patch } }))
   }
 
   return (
-    <div style={cardStyle}>
-      <p style={{ margin: '0 0 0.75rem', fontWeight: 700, fontSize: '0.8rem', color: '#f8c26a', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+    <div
+      style={{
+        backgroundColor: '#313f48',
+        border: `2px solid ${accent}`,
+        borderRadius: '0.5rem',
+        padding: '1rem',
+        minWidth: '260px',
+        color: '#fffbf5',
+      }}
+    >
+      <p
+        style={{
+          margin: '0 0 0.85rem',
+          fontWeight: 700,
+          fontSize: '0.72rem',
+          color: accent,
+          textTransform: 'uppercase',
+          letterSpacing: '0.08em',
+        }}
+      >
         Trigger
       </p>
 
-      <label style={labelStyle}>Type</label>
-      <select
-        style={{ ...inputStyle }}
-        value={d.triggerType}
-        onChange={(e) => update({ triggerType: e.target.value as 'threshold' | 'variance' })}
-      >
-        <option value="threshold">Threshold</option>
-        <option value="variance">Variance</option>
-      </select>
+      <div style={{ marginBottom: '0.75rem' }}>
+        <Label accent={accent} htmlFor={`${id}-type`}>Type</Label>
+        <Select
+          id={`${id}-type`}
+          value={d.triggerType}
+          onValueChange={(v) => update({ triggerType: v as 'threshold' | 'variance' })}
+          options={TRIGGER_OPTIONS}
+          accent={accent}
+        />
+      </div>
 
-      <label style={labelStyle}>Metric name</label>
-      <input
-        style={inputStyle}
-        value={d.metricName}
-        placeholder="e.g. cpu_usage"
-        onChange={(e) => update({ metricName: e.target.value })}
-      />
+      <div style={{ marginBottom: '0.75rem' }}>
+        <Label accent={accent} htmlFor={`${id}-metric`}>Metric name</Label>
+        <TextInput
+          id={`${id}-metric`}
+          value={d.metricName}
+          placeholder="e.g. cpu_usage"
+          onChange={(e) => update({ metricName: e.target.value })}
+        />
+      </div>
 
       {d.triggerType === 'threshold' && (
         <>
-          <label style={labelStyle}>Operator</label>
-          <select
-            style={{ ...inputStyle }}
-            value={d.operator}
-            onChange={(e) => update({ operator: e.target.value as TriggerNodeData['operator'] })}
-          >
-            {OPERATORS.map((op) => (
-              <option key={op} value={op}>{OPERATOR_LABELS[op]} ({op})</option>
-            ))}
-          </select>
+          <div style={{ marginBottom: '0.75rem' }}>
+            <Label accent={accent} htmlFor={`${id}-op`}>Operator</Label>
+            <Select
+              id={`${id}-op`}
+              value={d.operator}
+              onValueChange={(v) => update({ operator: v as TriggerNodeData['operator'] })}
+              options={OPERATOR_OPTIONS}
+              accent={accent}
+            />
+          </div>
 
-          <label style={labelStyle}>Threshold value</label>
-          <input
-            style={inputStyle}
-            type="number"
-            value={d.thresholdValue}
-            onChange={(e) => update({ thresholdValue: Number(e.target.value) })}
-          />
+          <div>
+            <Label accent={accent} htmlFor={`${id}-threshold`}>Threshold value</Label>
+            <TextInput
+              id={`${id}-threshold`}
+              type="number"
+              value={d.thresholdValue}
+              onChange={(e) => update({ thresholdValue: Number(e.target.value) })}
+            />
+          </div>
         </>
       )}
 
       {d.triggerType === 'variance' && (
         <>
-          <label style={labelStyle}>Base value</label>
-          <input
-            style={inputStyle}
-            type="number"
-            value={d.baseValue}
-            onChange={(e) => update({ baseValue: Number(e.target.value) })}
-          />
+          <div style={{ marginBottom: '0.75rem' }}>
+            <Label accent={accent} htmlFor={`${id}-base`}>Base value</Label>
+            <TextInput
+              id={`${id}-base`}
+              type="number"
+              value={d.baseValue}
+              onChange={(e) => update({ baseValue: Number(e.target.value) })}
+            />
+          </div>
 
-          <label style={labelStyle}>Deviation %</label>
-          <input
-            style={inputStyle}
-            type="number"
-            value={d.deviationPercent}
-            min={0}
-            max={100}
-            onChange={(e) => update({ deviationPercent: Number(e.target.value) })}
-          />
+          <div>
+            <Label accent={accent} htmlFor={`${id}-dev`}>Deviation %</Label>
+            <TextInput
+              id={`${id}-dev`}
+              type="number"
+              value={d.deviationPercent}
+              min={0}
+              max={100}
+              onChange={(e) => update({ deviationPercent: Number(e.target.value) })}
+            />
+          </div>
         </>
       )}
 
-      <Handle type="source" position={Position.Bottom} style={{ backgroundColor: '#f8c26a' }} />
+      <Handle type="source" position={Position.Bottom} style={{ backgroundColor: accent, border: 'none' }} />
     </div>
   )
 }

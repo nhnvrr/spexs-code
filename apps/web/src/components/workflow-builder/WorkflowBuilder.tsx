@@ -17,6 +17,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { trpc } from '@/lib/trpc'
 import { CreateWorkflowSchema } from '@repo/shared'
+import { TextInput, Checkbox } from '@/components/ui'
 import { TriggerNode } from './nodes/TriggerNode'
 import { MessageNode } from './nodes/MessageNode'
 import { RecipientNode } from './nodes/RecipientNode'
@@ -248,32 +249,18 @@ export function WorkflowBuilder(props: Props) {
           flexWrap: 'wrap',
         }}
       >
-        <input
+        <TextInput
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Workflow name"
-          style={{
-            backgroundColor: '#101922',
-            border: '1px solid #4a5a66',
-            borderRadius: '0.375rem',
-            color: '#fffbf5',
-            padding: '0.4rem 0.75rem',
-            fontSize: '0.95rem',
-            flex: 1,
-            minWidth: '200px',
-            maxWidth: '320px',
-          }}
+          style={{ flex: 1, minWidth: '200px', maxWidth: '320px', fontSize: '0.95rem' }}
         />
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fffbf5', fontSize: '0.9rem', cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(e) => setActive(e.target.checked)}
-            style={{ accentColor: '#f8c26a', width: '1rem', height: '1rem' }}
-          />
-          Active
-        </label>
+        <Checkbox
+          checked={active}
+          onCheckedChange={setActive}
+          label="Active"
+        />
 
         <button
           onClick={addRecipient}
@@ -341,10 +328,10 @@ export function WorkflowBuilder(props: Props) {
           onConnect={onConnect}
           nodeTypes={memoizedNodeTypes}
           fitView
-          style={{ backgroundColor: '#101922' }}
+          colorMode="dark"
         >
-          <Background color="#1c2a35" variant={BackgroundVariant.Dots} gap={20} />
-          <Controls style={{ backgroundColor: '#313f48', border: '1px solid #4a5a66' }} />
+          <Background color="#1c2a35" variant={BackgroundVariant.Dots} gap={20} size={1.5} />
+          <Controls />
         </ReactFlow>
       </div>
     </div>
