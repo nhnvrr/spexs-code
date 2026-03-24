@@ -72,48 +72,65 @@ export function WorkflowList({
               transition: 'opacity 0.15s',
             }}
           >
-            {/* Main row */}
+            {/* Top row: name + toggle */}
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 justifyContent: 'space-between',
-                gap: '1rem',
+                gap: '0.75rem',
               }}
             >
-              {/* Left: name + type + recipients */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontWeight: 600, color: '#1c1714', margin: 0 }}>{workflow.name}</p>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    marginTop: '0.3rem',
-                  }}
-                >
-                  <Badge
-                    label={workflow.triggerType}
-                    color={workflow.triggerType === 'threshold' ? '#c07800' : '#c27f55'}
-                    bg={
-                      workflow.triggerType === 'threshold'
-                        ? 'rgba(192,120,0,0.12)'
-                        : 'rgba(194,127,85,0.12)'
-                    }
-                  />
-                  <span style={{ fontSize: '0.78rem', color: '#1c1714', opacity: 0.4 }}>
-                    {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
-                  </span>
-                </div>
-              </div>
-
-              {/* Right: actions */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+              <p
+                style={{
+                  fontWeight: 600,
+                  color: '#1c1714',
+                  margin: 0,
+                  flex: 1,
+                  minWidth: 0,
+                  overflowWrap: 'break-word',
+                }}
+              >
+                {workflow.name}
+              </p>
+              <div style={{ flexShrink: 0 }}>
                 <Toggle
                   active={workflow.active}
                   loading={isToggling}
                   onToggle={() => onToggle?.(workflow.id)}
                 />
+              </div>
+            </div>
+
+            {/* Bottom row: badge + recipients | action buttons */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.5rem',
+                marginTop: '0.5rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              {/* Left: type + recipients */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                <Badge
+                  label={workflow.triggerType}
+                  color={workflow.triggerType === 'threshold' ? '#c07800' : '#c27f55'}
+                  bg={
+                    workflow.triggerType === 'threshold'
+                      ? 'rgba(192,120,0,0.12)'
+                      : 'rgba(194,127,85,0.12)'
+                  }
+                />
+                <span style={{ fontSize: '0.78rem', color: '#1c1714', opacity: 0.4 }}>
+                  {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
+                </span>
+              </div>
+
+              {/* Right: action buttons */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                 <button
                   onClick={() => onPreview?.(workflow.id)}
                   title="Preview message"
