@@ -3,10 +3,23 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Label, TextInput, Select } from '@/components/ui'
 import type { TriggerNodeData } from '../utils/serialization'
+import { useFlowDirection } from '../FlowDirectionContext'
 
 const TRIGGER_OPTIONS = [
   { value: 'threshold', label: 'Threshold' },
   { value: 'variance', label: 'Variance' },
+]
+
+const METRIC_OPTIONS = [
+  { value: 'daily_revenue', label: 'daily_revenue' },
+  { value: 'monthly_revenue', label: 'monthly_revenue' },
+  { value: 'conversion_rate', label: 'conversion_rate' },
+  { value: 'active_users', label: 'active_users' },
+  { value: 'error_rate', label: 'error_rate' },
+  { value: 'response_time', label: 'response_time' },
+  { value: 'cpu_usage', label: 'cpu_usage' },
+  { value: 'memory_usage', label: 'memory_usage' },
+  { value: 'request_count', label: 'request_count' },
 ]
 
 const OPERATOR_OPTIONS = [
@@ -18,10 +31,11 @@ const OPERATOR_OPTIONS = [
   { value: 'neq', label: '≠ not equal' },
 ]
 
-const accent = '#f8c26a'
+const accent = '#c07800'
 
 export function TriggerNode({ data, id }: NodeProps) {
   const d = data as TriggerNodeData
+  const direction = useFlowDirection()
 
   const update = (patch: Partial<TriggerNodeData>) => {
     window.dispatchEvent(new CustomEvent('node-update', { detail: { id, patch } }))
@@ -30,12 +44,12 @@ export function TriggerNode({ data, id }: NodeProps) {
   return (
     <div
       style={{
-        backgroundColor: '#313f48',
+        backgroundColor: '#e2dcd6',
         border: `2px solid ${accent}`,
         borderRadius: '0.5rem',
         padding: '1rem',
         minWidth: '260px',
-        color: '#fffbf5',
+        color: '#1c1714',
       }}
     >
       <p
@@ -64,11 +78,13 @@ export function TriggerNode({ data, id }: NodeProps) {
 
       <div style={{ marginBottom: '0.75rem' }}>
         <Label accent={accent} htmlFor={`${id}-metric`}>Metric name</Label>
-        <TextInput
+        <Select
           id={`${id}-metric`}
-          value={d.metricName}
-          placeholder="e.g. cpu_usage"
-          onChange={(e) => update({ metricName: e.target.value })}
+          value={d.metricName || ''}
+          onValueChange={(v) => update({ metricName: v })}
+          options={METRIC_OPTIONS}
+          accent={accent}
+          placeholder="Select a metric…"
         />
       </div>
 
@@ -92,6 +108,7 @@ export function TriggerNode({ data, id }: NodeProps) {
               type="number"
               value={d.thresholdValue}
               onChange={(e) => update({ thresholdValue: Number(e.target.value) })}
+              onFocus={(e) => e.target.select()}
             />
           </div>
         </>
@@ -106,6 +123,7 @@ export function TriggerNode({ data, id }: NodeProps) {
               type="number"
               value={d.baseValue}
               onChange={(e) => update({ baseValue: Number(e.target.value) })}
+              onFocus={(e) => e.target.select()}
             />
           </div>
 
@@ -118,12 +136,13 @@ export function TriggerNode({ data, id }: NodeProps) {
               min={0}
               max={100}
               onChange={(e) => update({ deviationPercent: Number(e.target.value) })}
+              onFocus={(e) => e.target.select()}
             />
           </div>
         </>
       )}
 
-      <Handle type="source" position={Position.Bottom} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle type="source" position={direction === 'horizontal' ? Position.Right : Position.Bottom} style={{ backgroundColor: accent, border: 'none' }} />
     </div>
   )
 }

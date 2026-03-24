@@ -26,15 +26,36 @@ export const VarianceWorkflowSchema = BaseWorkflowSchema.extend({
   deviationPercent: z.number().min(0).max(100),
 })
 
-export const CreateWorkflowSchema = z.discriminatedUnion('triggerType', [
-  ThresholdWorkflowSchema,
-  VarianceWorkflowSchema,
-])
+const INVALID_VARS: Record<'threshold' | 'variance', string[]> = {
+  threshold: ['baseValue', 'deviationPercent'],
+  variance: ['operator', 'thresholdValue'],
+}
 
-export const UpdateWorkflowSchema = z.discriminatedUnion('triggerType', [
-  ThresholdWorkflowSchema.extend({ id: z.string() }),
-  VarianceWorkflowSchema.extend({ id: z.string() }),
-])
+function validateMessageVars(
+  data: { triggerType: 'threshold' | 'variance'; outputMessage: string },
+  ctx: z.RefinementCtx,
+) {
+  const used = [...data.outputMessage.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1])
+  const invalid = used.filter((v) => INVALID_VARS[data.triggerType].includes(v))
+  if (invalid.length > 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Message uses variables not available for ${data.triggerType}: ${invalid.map((v) => `{{${v}}}`).join(', ')}`,
+      path: ['outputMessage'],
+    })
+  }
+}
+
+export const CreateWorkflowSchema = z
+  .discriminatedUnion('triggerType', [ThresholdWorkflowSchema, VarianceWorkflowSchema])
+  .superRefine(validateMessageVars)
+
+export const UpdateWorkflowSchema = z
+  .discriminatedUnion('triggerType', [
+    ThresholdWorkflowSchema.extend({ id: z.string() }),
+    VarianceWorkflowSchema.extend({ id: z.string() }),
+  ])
+  .superRefine(validateMessageVars)
 
 export type RecipientInput = z.infer<typeof RecipientSchema>
 export type CreateWorkflowInput = z.infer<typeof CreateWorkflowSchema>

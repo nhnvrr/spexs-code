@@ -3,6 +3,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Label, TextInput, Select } from '@/components/ui'
 import type { RecipientNodeData } from '../utils/serialization'
+import { useFlowDirection } from '../FlowDirectionContext'
 
 const CHANNEL_OPTIONS = [
   { value: 'email', label: 'Email' },
@@ -13,6 +14,7 @@ const accent = '#5fa77b'
 
 export function RecipientNode({ data, id }: NodeProps) {
   const d = data as RecipientNodeData
+  const direction = useFlowDirection()
 
   const update = (patch: Partial<RecipientNodeData>) => {
     window.dispatchEvent(new CustomEvent('node-update', { detail: { id, patch } }))
@@ -25,15 +27,15 @@ export function RecipientNode({ data, id }: NodeProps) {
   return (
     <div
       style={{
-        backgroundColor: '#313f48',
+        backgroundColor: '#e2dcd6',
         border: `2px solid ${accent}`,
         borderRadius: '0.5rem',
         padding: '1rem',
         minWidth: '260px',
-        color: '#fffbf5',
+        color: '#1c1714',
       }}
     >
-      <Handle type="target" position={Position.Top} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle type="target" position={direction === 'horizontal' ? Position.Left : Position.Top} style={{ backgroundColor: accent, border: 'none' }} />
 
       <div
         style={{
