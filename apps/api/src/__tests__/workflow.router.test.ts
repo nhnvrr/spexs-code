@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createCallerFactory } from '@trpc/server'
-import { WorkflowStatus } from '@repo/db'
+import { createCallerFactory } from '../trpc/context.js'
 import { appRouter } from '../router.js'
 import type { Context } from '../trpc/context.js'
 
@@ -16,8 +15,43 @@ function createMockContext(): Context {
         update: vi.fn(),
         delete: vi.fn(),
       },
+      recipient: {
+        deleteMany: vi.fn(),
+      },
     } as unknown as Context['prisma'],
   }
+}
+
+const mockRecipient = {
+  id: 'r1',
+  workflowId: '1',
+  channel: 'email' as const,
+  target: 'ops@example.com',
+}
+
+const mockWorkflow = {
+  id: '1',
+  name: 'High CPU Alert',
+  active: true,
+  triggerType: 'threshold' as const,
+  metricName: 'cpu_usage',
+  operator: 'gt' as const,
+  thresholdValue: 90,
+  baseValue: null,
+  deviationPercent: null,
+  outputMessage: 'CPU at {{metricValue}}%',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+}
+
+const mockWorkflowWithRecipients = {
+  ...mockWorkflow,
+  recipients: [mockRecipient],
+}
+
+const mockWorkflowWithCount = {
+  ...mockWorkflow,
+  _count: { recipients: 1 },
 }
 
 describe('workflowRouter', () => {
@@ -27,67 +61,160 @@ describe('workflowRouter', () => {
     ctx = createMockContext()
   })
 
-  const mockWorkflow = {
-    id: '1',
-    name: 'My Workflow',
-    description: null,
-    status: WorkflowStatus.DRAFT,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  }
-
   describe('list', () => {
-    it('returns all workflows', async () => {
-      vi.mocked(ctx.prisma.workflow.findMany).mockResolvedValue([mockWorkflow])
+    it('returns workflows with recipient count', async () => {
+      vi.mocked(ctx.prisma.workflow.findMany).mockResolvedValue([mockWorkflowWithCount] as never)
       const caller = createCaller(ctx)
       const result = await caller.workflow.list()
-      expect(result).toEqual([mockWorkflow])
+      expect(result).toEqual([mockWorkflowWithCount])
+      expect(ctx.prisma.workflow.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ include: { _count: { select: { recipients: true } } } })
+      )
     })
   })
 
   describe('getById', () => {
-    it('returns a workflow by id', async () => {
-      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflow)
+    it('returns workflow with recipients', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflowWithRecipients as never)
       const caller = createCaller(ctx)
       const result = await caller.workflow.getById({ id: '1' })
-      expect(result).toEqual(mockWorkflow)
+      expect(result).toEqual(mockWorkflowWithRecipients)
     })
 
-    it('throws if not found', async () => {
+    it('throws NOT_FOUND if missing', async () => {
       vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(null)
       const caller = createCaller(ctx)
-      await expect(caller.workflow.getById({ id: 'x' })).rejects.toThrow('not found')
+      await expect(caller.workflow.getById({ id: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
     })
   })
 
   describe('create', () => {
-    it('creates a workflow', async () => {
-      vi.mocked(ctx.prisma.workflow.create).mockResolvedValue(mockWorkflow)
+    it('creates a threshold workflow', async () => {
+      vi.mocked(ctx.prisma.workflow.create).mockResolvedValue(mockWorkflowWithRecipients as never)
       const caller = createCaller(ctx)
-      const result = await caller.workflow.create({ name: 'My Workflow' })
-      expect(ctx.prisma.workflow.create).toHaveBeenCalledWith({ data: { name: 'My Workflow' } })
-      expect(result).toEqual(mockWorkflow)
+      const input = {
+        name: 'High CPU Alert',
+        active: true,
+        triggerType: 'threshold' as const,
+        metricName: 'cpu_usage',
+        operator: 'gt' as const,
+        thresholdValue: 90,
+        outputMessage: 'CPU at {{metricValue}}%',
+        recipients: [{ channel: 'email' as const, target: 'ops@example.com' }],
+      }
+      const result = await caller.workflow.create(input)
+      expect(result).toEqual(mockWorkflowWithRecipients)
+      expect(ctx.prisma.workflow.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            triggerType: 'threshold',
+            operator: 'gt',
+            thresholdValue: 90,
+            baseValue: null,
+            deviationPercent: null,
+          }),
+        })
+      )
+    })
+
+    it('creates a variance workflow', async () => {
+      const mockVariance = {
+        ...mockWorkflow,
+        triggerType: 'variance' as const,
+        metricName: 'revenue',
+        operator: null,
+        thresholdValue: null,
+        baseValue: 10000,
+        deviationPercent: 20,
+        recipients: [mockRecipient],
+      }
+      vi.mocked(ctx.prisma.workflow.create).mockResolvedValue(mockVariance as never)
+      const caller = createCaller(ctx)
+      const input = {
+        name: 'Revenue Anomaly',
+        active: true,
+        triggerType: 'variance' as const,
+        metricName: 'revenue',
+        baseValue: 10000,
+        deviationPercent: 20,
+        outputMessage: 'Revenue deviated {{deviationPercent}}%',
+        recipients: [{ channel: 'email' as const, target: 'finance@example.com' }],
+      }
+      const result = await caller.workflow.create(input)
+      expect(result).toEqual(mockVariance)
+      expect(ctx.prisma.workflow.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            triggerType: 'variance',
+            operator: null,
+            thresholdValue: null,
+            baseValue: 10000,
+            deviationPercent: 20,
+          }),
+        })
+      )
     })
 
     it('rejects empty name', async () => {
       const caller = createCaller(ctx)
-      await expect(caller.workflow.create({ name: '' })).rejects.toThrow()
+      await expect(
+        caller.workflow.create({
+          name: '',
+          active: true,
+          triggerType: 'threshold',
+          metricName: 'cpu',
+          operator: 'gt',
+          thresholdValue: 90,
+          outputMessage: 'test',
+          recipients: [{ channel: 'email', target: 'a@b.com' }],
+        })
+      ).rejects.toThrow()
     })
   })
 
-  describe('updateStatus', () => {
-    it('updates workflow status', async () => {
-      const updated = { ...mockWorkflow, status: WorkflowStatus.ACTIVE }
-      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue(updated)
+  describe('update', () => {
+    it('replaces recipients on update', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflow as never)
+      vi.mocked(ctx.prisma.recipient.deleteMany).mockResolvedValue({ count: 1 })
+      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue(mockWorkflowWithRecipients as never)
       const caller = createCaller(ctx)
-      const result = await caller.workflow.updateStatus({ id: '1', status: WorkflowStatus.ACTIVE })
-      expect(result.status).toBe(WorkflowStatus.ACTIVE)
+      await caller.workflow.update({
+        id: '1',
+        name: 'Updated',
+        active: true,
+        triggerType: 'threshold',
+        metricName: 'cpu_usage',
+        operator: 'gt',
+        thresholdValue: 95,
+        outputMessage: 'CPU at {{metricValue}}%',
+        recipients: [{ channel: 'email', target: 'new@example.com' }],
+      })
+      expect(ctx.prisma.recipient.deleteMany).toHaveBeenCalledWith({ where: { workflowId: '1' } })
+      expect(ctx.prisma.workflow.update).toHaveBeenCalled()
+    })
+
+    it('throws NOT_FOUND if workflow missing', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(null)
+      const caller = createCaller(ctx)
+      await expect(
+        caller.workflow.update({
+          id: 'x',
+          name: 'Test',
+          active: true,
+          triggerType: 'threshold',
+          metricName: 'cpu',
+          operator: 'gt',
+          thresholdValue: 90,
+          outputMessage: 'test',
+          recipients: [{ channel: 'email', target: 'a@b.com' }],
+        })
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' })
     })
   })
 
   describe('delete', () => {
     it('deletes a workflow', async () => {
-      vi.mocked(ctx.prisma.workflow.delete).mockResolvedValue(mockWorkflow)
+      vi.mocked(ctx.prisma.workflow.delete).mockResolvedValue(mockWorkflow as never)
       const caller = createCaller(ctx)
       await caller.workflow.delete({ id: '1' })
       expect(ctx.prisma.workflow.delete).toHaveBeenCalledWith({ where: { id: '1' } })

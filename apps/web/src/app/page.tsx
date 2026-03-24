@@ -1,30 +1,41 @@
+import Link from 'next/link'
 import { trpcServer } from '@/lib/trpc-server'
 import { WorkflowList, type WorkflowListItem } from '@/components/workflow-list'
 
 export const dynamic = 'force-dynamic'
 
-const workflowStatuses: WorkflowListItem['status'][] = ['DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED']
-
-function normalizeWorkflowStatus(status: unknown): WorkflowListItem['status'] {
-  return typeof status === 'string' && workflowStatuses.includes(status as WorkflowListItem['status'])
-    ? (status as WorkflowListItem['status'])
-    : 'DRAFT'
-}
-
 export default async function HomePage() {
-  const workflowsResponse = await trpcServer.workflow.list.query()
-  const workflows: WorkflowListItem[] = workflowsResponse.map((workflow) => ({
-    id: String(workflow.id ?? ''),
-    name: String(workflow.name ?? ''),
-    description: typeof workflow.description === 'string' ? workflow.description : null,
-    status: normalizeWorkflowStatus(workflow.status),
+  const workflows = await trpcServer.workflow.list.query()
+
+  const items: WorkflowListItem[] = workflows.map((w) => ({
+    id: w.id,
+    name: w.name,
+    active: w.active,
+    triggerType: w.triggerType as 'threshold' | 'variance',
+    recipientCount: (w as { _count?: { recipients: number } })._count?.recipients ?? 0,
   }))
 
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Workflows</h1>
-        <WorkflowList workflows={workflows} />
+    <main style={{ minHeight: '100vh', backgroundColor: '#101922', padding: '3rem 1rem' }}>
+      <div style={{ maxWidth: '48rem', margin: '0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#fffbf5', margin: 0 }}>Workflows</h1>
+          <Link
+            href="/workflows/new"
+            style={{
+              backgroundColor: '#f8c26a',
+              color: '#101922',
+              fontWeight: 600,
+              padding: '0.5rem 1.25rem',
+              borderRadius: '0.375rem',
+              textDecoration: 'none',
+              fontSize: '0.9rem',
+            }}
+          >
+            New workflow
+          </Link>
+        </div>
+        <WorkflowList workflows={items} />
       </div>
     </main>
   )
