@@ -1,4 +1,4 @@
-# spexs-tech-a
+# Spexs
 
 Monorepo with:
 
