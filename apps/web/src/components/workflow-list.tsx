@@ -117,16 +117,7 @@ export function WorkflowList({
                 <button
                   onClick={() => onPreview?.(workflow.id)}
                   title="Preview message"
-                  style={{
-                    fontSize: '0.8rem',
-                    color: '#1c1714',
-                    background: 'none',
-                    border: '1px solid rgba(28,23,20,0.25)',
-                    borderRadius: '0.25rem',
-                    padding: '0.25rem 0.6rem',
-                    cursor: 'pointer',
-                    opacity: preview ? 1 : 0.6,
-                  }}
+                  style={previewButton(Boolean(preview))}
                 >
                   {preview ? 'Hide' : 'Preview'}
                 </button>
@@ -134,33 +125,30 @@ export function WorkflowList({
                   onClick={() => onTrigger?.(workflow.id)}
                   disabled={isTriggering || !workflow.active}
                   title={workflow.active ? 'Trigger manually' : 'Workflow is inactive'}
-                  style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    color: workflow.active ? '#f8f6f3' : '#1c1714',
-                    backgroundColor: workflow.active ? '#5fa77b' : 'transparent',
-                    border: workflow.active ? 'none' : '1px solid rgba(28,23,20,0.25)',
-                    borderRadius: '0.25rem',
-                    padding: '0.25rem 0.75rem',
-                    cursor: workflow.active && !isTriggering ? 'pointer' : 'not-allowed',
-                    opacity: isTriggering ? 0.5 : workflow.active ? 1 : 0.35,
-                    transition: 'opacity 0.15s',
-                  }}
+                  style={triggerButton(workflow.active, isTriggering)}
                 >
                   {isTriggering ? '…' : 'Trigger'}
                 </button>
                 <Link
                   href={`/workflows/${workflow.id}/edit`}
-                  style={{
-                    fontSize: '0.8rem',
-                    color: '#c27f55',
-                    textDecoration: 'none',
-                    padding: '0.25rem 0.6rem',
-                    border: '1px solid #c27f55',
-                    borderRadius: '0.25rem',
-                  }}
+                  aria-label={`Edit workflow ${workflow.name}`}
+                  title="Edit workflow"
+                  style={editButton()}
                 >
-                  Edit
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M10.9 2.4C11.3 2 11.9 2 12.3 2.4L13.6 3.7C14 4.1 14 4.7 13.6 5.1L6 12.7L3 13L3.3 10L10.9 2.4Z"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M9.8 3.5L12.5 6.2"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </Link>
               </div>
             </div>
@@ -291,4 +279,55 @@ function Toggle({
       </span>
     </button>
   )
+}
+
+function actionButtonBase(): React.CSSProperties {
+  return {
+    height: '34px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '0 0.8rem',
+    borderRadius: '0.45rem',
+    fontSize: '0.8rem',
+    fontWeight: 700,
+    textDecoration: 'none',
+    whiteSpace: 'nowrap',
+    transition: 'opacity 0.15s, transform 0.15s',
+    boxSizing: 'border-box',
+  }
+}
+
+function previewButton(active: boolean): React.CSSProperties {
+  return {
+    ...actionButtonBase(),
+    color: active ? '#8b4b14' : '#4f4339',
+    backgroundColor: active ? '#f3d7ac' : '#f3eee8',
+    border: `1px solid ${active ? '#d29a41' : '#d4c7b8'}`,
+    cursor: 'pointer',
+    opacity: 1,
+  }
+}
+
+function triggerButton(active: boolean, loading: boolean): React.CSSProperties {
+  return {
+    ...actionButtonBase(),
+    color: active ? '#f8f6f3' : '#6f665f',
+    backgroundColor: active ? '#5fa77b' : '#ebe5de',
+    border: `1px solid ${active ? '#4d9168' : '#d4c7b8'}`,
+    cursor: active && !loading ? 'pointer' : 'not-allowed',
+    opacity: loading ? 0.55 : active ? 1 : 0.6,
+    boxShadow: active ? '0 8px 18px rgba(95, 167, 123, 0.18)' : 'none',
+  }
+}
+
+function editButton(): React.CSSProperties {
+  return {
+    ...actionButtonBase(),
+    color: '#8a5738',
+    backgroundColor: '#f1e4d9',
+    border: '1px solid #d2a17f',
+    width: '34px',
+    padding: 0,
+  }
 }

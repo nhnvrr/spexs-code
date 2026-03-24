@@ -13,6 +13,15 @@ const PAGE_SIZE_OPTIONS = [
 
 type StatusFilter = 'OPEN' | 'RESOLVED' | 'all'
 
+const OPERATOR_LABELS: Record<string, string> = {
+  gt: '>',
+  lt: '<',
+  gte: '>=',
+  lte: '<=',
+  eq: '=',
+  neq: '!=',
+}
+
 function formatDate(d: Date | string | null): string {
   if (!d) return '—'
   return new Date(d).toLocaleString(undefined, {
@@ -24,11 +33,75 @@ function formatDate(d: Date | string | null): string {
   })
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseTriggerSnapshot(triggerSnapshot: unknown): Record<string, unknown> | null {
+  if (isRecord(triggerSnapshot)) return triggerSnapshot
+  if (typeof triggerSnapshot !== 'string') return null
+
+  try {
+    const parsed = JSON.parse(triggerSnapshot) as unknown
+    return isRecord(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function formatTriggerValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'number' && !Number.isFinite(value)) return '∞'
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  return JSON.stringify(value)
+}
+
+function formatOperator(value: unknown): string {
+  if (typeof value !== 'string') return formatTriggerValue(value)
+  return OPERATOR_LABELS[value] ?? value
+}
+
+function buildTriggerDisplay(
+  triggerSnapshot: unknown,
+): { currentValue: string; condition: string } | null {
+  const snapshot = parseTriggerSnapshot(triggerSnapshot)
+  if (!snapshot) return null
+
+  const metricValue = snapshot.metricValue
+  const hasDeltaPercent = snapshot.deltaPercent !== null && snapshot.deltaPercent !== undefined
+  const hasDeviationPercent =
+    snapshot.deviationPercent !== null && snapshot.deviationPercent !== undefined
+
+  if (snapshot.thresholdValue !== null && snapshot.thresholdValue !== undefined) {
+    return {
+      currentValue: formatTriggerValue(metricValue),
+      condition: `(${formatOperator(snapshot.operator)} ${formatTriggerValue(snapshot.thresholdValue)})`,
+    }
+  }
+
+  if (
+    snapshot.baseValue !== null &&
+    snapshot.baseValue !== undefined &&
+    (hasDeltaPercent || hasDeviationPercent)
+  ) {
+    const deltaPercent = hasDeltaPercent ? snapshot.deltaPercent : snapshot.deviationPercent
+
+    return {
+      currentValue: formatTriggerValue(metricValue),
+      condition: `(${formatTriggerValue(deltaPercent)}% ${formatTriggerValue(snapshot.baseValue)})`,
+    }
+  }
+
+  return null
+}
+
 export function EventHistory() {
   const [workflowId, setWorkflowId] = useState<string>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(5)
 
   const { data: workflows = [] } = trpc.workflow.list.useQuery()
   const utils = trpc.useUtils()
@@ -75,11 +148,18 @@ export function EventHistory() {
   ]
 
   return (
-    <main style={{ padding: '2rem 1rem' }}>
-      <div style={{ maxWidth: '60rem', margin: '0 auto' }}>
-
+    <main style={{ padding: '2rem 1.25rem' }}>
+      <div style={{ maxWidth: '78rem', margin: '0 auto' }}>
         {/* Filters */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.75rem',
+            marginBottom: '1.5rem',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
           <div style={{ width: '200px' }}>
             <Select
               value={workflowId}
@@ -111,105 +191,133 @@ export function EventHistory() {
             No events found.
           </p>
         ) : (
-          <ul
+          <table
             style={{
-              listStyle: 'none',
-              padding: 0,
-              margin: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
+              width: '100%',
+              tableLayout: 'fixed',
+              borderCollapse: 'separate',
+              borderSpacing: '0 0.5rem',
             }}
           >
-            {/* Column header */}
-            <li
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 100px 160px 160px 90px',
-                gap: '1rem',
-                padding: '0 1rem 0.4rem',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                color: '#1c1714',
-                opacity: 0.4,
-              }}
-            >
-              <span>Workflow</span>
-              <span>Status</span>
-              <span>Triggered</span>
-              <span>Resolved</span>
-              <span></span>
-            </li>
+            <thead>
+              <tr>
+                <HeaderCell width="24%">Workflow</HeaderCell>
+                <HeaderCell width="28%">Trigger values</HeaderCell>
+                <HeaderCell width="10%">Status</HeaderCell>
+                <HeaderCell width="14%">Triggered</HeaderCell>
+                <HeaderCell width="14%">Resolved</HeaderCell>
+                <HeaderCell width="10%" align="right">
+                  Actions
+                </HeaderCell>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((event) => {
+                const isOpen = event.status === 'OPEN'
+                const isResolving = resolve.isPending && resolve.variables?.id === event.id
+                const triggerDisplay = buildTriggerDisplay(event.triggerSnapshot)
 
-            {events.map((event) => {
-              const isOpen = event.status === 'OPEN'
-              const isResolving = resolve.isPending && resolve.variables?.id === event.id
-
-              return (
-                <li
-                  key={event.id}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 100px 160px 160px 90px',
-                    gap: '1rem',
-                    alignItems: 'center',
-                    backgroundColor: '#e2dcd6',
-                    borderRadius: '0.5rem',
-                    padding: '0.75rem 1rem',
-                    opacity: isResolving ? 0.5 : 1,
-                    transition: 'opacity 0.15s',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: 600,
-                      color: '#1c1714',
-                      fontSize: '0.9rem',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {event.workflow.name}
-                  </span>
-
-                  <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
-
-                  <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.65 }}>
-                    {formatDate(event.triggeredAt)}
-                  </span>
-
-                  <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.65 }}>
-                    {formatDate(event.resolvedAt)}
-                  </span>
-
-                  <div>
-                    {isOpen && (
-                      <button
-                        onClick={() => resolve.mutate({ id: event.id })}
-                        disabled={isResolving}
+                return (
+                  <tr key={event.id} style={{ opacity: isResolving ? 0.5 : 1, transition: 'opacity 0.15s' }}>
+                    <BodyCell rounded="left">
+                      <span
                         style={{
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          color: '#f8f6f3',
-                          backgroundColor: '#5fa77b',
-                          border: 'none',
-                          borderRadius: '0.25rem',
-                          padding: '0.3rem 0.65rem',
-                          cursor: isResolving ? 'not-allowed' : 'pointer',
+                          display: 'block',
+                          fontWeight: 700,
+                          color: '#1c1714',
+                          fontSize: '0.9rem',
+                          lineHeight: 1.35,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {isResolving ? '…' : 'Resolve'}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                        {event.workflow.name}
+                      </span>
+                    </BodyCell>
+
+                    <BodyCell>
+                      {triggerDisplay ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            minWidth: 0,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <span
+                            style={{
+                              color: '#1c1714',
+                              fontSize: '0.8rem',
+                              lineHeight: 1.4,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 1,
+                            }}
+                          >
+                            Trigger value {triggerDisplay.currentValue}
+                          </span>
+                          <span
+                            style={{
+                              color: '#b14646',
+                              fontWeight: 600,
+                              fontSize: '0.78rem',
+                              lineHeight: 1.4,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {triggerDisplay.condition}
+                          </span>
+                        </div>
+                      ) : (
+                        <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.45 }}>—</span>
+                      )}
+                    </BodyCell>
+
+                    <BodyCell>
+                      <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
+                    </BodyCell>
+
+                    <BodyCell>
+                      <DateValue value={formatDate(event.triggeredAt)} />
+                    </BodyCell>
+
+                    <BodyCell>
+                      <DateValue value={formatDate(event.resolvedAt)} />
+                    </BodyCell>
+
+                    <BodyCell rounded="right" align="right">
+                      {isOpen && (
+                        <button
+                          onClick={() => resolve.mutate({ id: event.id })}
+                          disabled={isResolving}
+                          style={{
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            color: '#f8f6f3',
+                            backgroundColor: '#5fa77b',
+                            border: 'none',
+                            borderRadius: '0.25rem',
+                            padding: '0.3rem 0.65rem',
+                            cursor: isResolving ? 'not-allowed' : 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {isResolving ? '…' : 'Resolve'}
+                        </button>
+                      )}
+                    </BodyCell>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         )}
 
         {/* Pagination */}
@@ -239,7 +347,9 @@ export function EventHistory() {
             >
               ← Prev
             </button>
-            <span style={{ fontSize: '0.85rem', color: '#1c1714', opacity: 0.6, whiteSpace: 'nowrap' }}>
+            <span
+              style={{ fontSize: '0.85rem', color: '#1c1714', opacity: 0.6, whiteSpace: 'nowrap' }}
+            >
               Page {page} of {totalPages}
             </span>
             <button
@@ -280,6 +390,77 @@ function StatusBadge({ status }: { status: 'OPEN' | 'RESOLVED' }) {
   )
 }
 
+function HeaderCell({
+  children,
+  width,
+  align = 'left',
+}: {
+  children: React.ReactNode
+  width?: string
+  align?: React.CSSProperties['textAlign']
+}) {
+  return (
+    <th
+      style={{
+        width,
+        textAlign: align,
+        padding: '0 1rem 0.35rem',
+        fontSize: '0.68rem',
+        fontWeight: 700,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: '#1c1714',
+        opacity: 0.45,
+      }}
+    >
+      {children}
+    </th>
+  )
+}
+
+function BodyCell({
+  children,
+  rounded,
+  align = 'left',
+}: {
+  children: React.ReactNode
+  rounded?: 'left' | 'right'
+  align?: React.CSSProperties['textAlign']
+}) {
+  return (
+    <td
+      style={{
+        backgroundColor: '#e2dcd6',
+        padding: '0.85rem 1rem',
+        minWidth: 0,
+        verticalAlign: 'top',
+        textAlign: align,
+        borderTopLeftRadius: rounded === 'left' ? '0.6rem' : 0,
+        borderBottomLeftRadius: rounded === 'left' ? '0.6rem' : 0,
+        borderTopRightRadius: rounded === 'right' ? '0.6rem' : 0,
+        borderBottomRightRadius: rounded === 'right' ? '0.6rem' : 0,
+      }}
+    >
+      {children}
+    </td>
+  )
+}
+
+function DateValue({ value }: { value: string }) {
+  return (
+    <span
+      style={{
+        display: 'block',
+        fontSize: '0.78rem',
+        color: '#1c1714',
+        opacity: 0.75,
+        lineHeight: 1.35,
+      }}
+    >
+      {value}
+    </span>
+  )
+}
 
 function paginationBtn(disabled: boolean): React.CSSProperties {
   return {

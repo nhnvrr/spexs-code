@@ -18,6 +18,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </TRPCProvider>
         <Toaster theme="light" position="top-right" richColors />
+        <Toaster
+          id="in-app"
+          className="spexs-in-app-toaster"
+          theme="light"
+          position="bottom-center"
+          visibleToasts={1}
+          offset={{ bottom: 24 }}
+          mobileOffset={{ bottom: 16, left: 16, right: 16 }}
+          gap={12}
+        />
       </body>
     </html>
   )

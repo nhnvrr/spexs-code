@@ -10,18 +10,6 @@ const TRIGGER_OPTIONS = [
   { value: 'variance', label: 'Variance' },
 ]
 
-const METRIC_OPTIONS = [
-  { value: 'daily_revenue', label: 'daily_revenue' },
-  { value: 'monthly_revenue', label: 'monthly_revenue' },
-  { value: 'conversion_rate', label: 'conversion_rate' },
-  { value: 'active_users', label: 'active_users' },
-  { value: 'error_rate', label: 'error_rate' },
-  { value: 'response_time', label: 'response_time' },
-  { value: 'cpu_usage', label: 'cpu_usage' },
-  { value: 'memory_usage', label: 'memory_usage' },
-  { value: 'request_count', label: 'request_count' },
-]
-
 const OPERATOR_OPTIONS = [
   { value: 'gt', label: '> greater than' },
   { value: 'lt', label: '< less than' },
@@ -36,6 +24,8 @@ const accent = '#c07800'
 export function TriggerNode({ data, id }: NodeProps) {
   const d = data as TriggerNodeData
   const direction = useFlowDirection()
+  const metricOptions = d.metricOptions ?? []
+  const metricPlaceholder = d.metricPlaceholder ?? 'Select a metric…'
 
   const update = (patch: Partial<TriggerNodeData>) => {
     window.dispatchEvent(new CustomEvent('node-update', { detail: { id, patch } }))
@@ -86,10 +76,17 @@ export function TriggerNode({ data, id }: NodeProps) {
           id={`${id}-metric`}
           value={d.metricName || ''}
           onValueChange={(v) => update({ metricName: v })}
-          options={METRIC_OPTIONS}
+          options={metricOptions}
           accent={accent}
-          placeholder="Select a metric…"
+          placeholder={metricPlaceholder}
         />
+        {metricOptions.length === 0 && (
+          <p
+            style={{ margin: '0.35rem 0 0', fontSize: '0.72rem', color: '#1c1714', opacity: 0.45 }}
+          >
+            Load or update metrics in backend before creating the workflow.
+          </p>
+        )}
       </div>
 
       {d.triggerType === 'threshold' && (
@@ -116,7 +113,6 @@ export function TriggerNode({ data, id }: NodeProps) {
               type="number"
               value={d.thresholdValue}
               onChange={(e) => update({ thresholdValue: Number(e.target.value) })}
-              onFocus={(e) => e.target.select()}
             />
           </div>
         </>
@@ -133,7 +129,6 @@ export function TriggerNode({ data, id }: NodeProps) {
               type="number"
               value={d.baseValue}
               onChange={(e) => update({ baseValue: Number(e.target.value) })}
-              onFocus={(e) => e.target.select()}
             />
           </div>
 
@@ -148,7 +143,6 @@ export function TriggerNode({ data, id }: NodeProps) {
               min={0}
               max={100}
               onChange={(e) => update({ deviationPercent: Number(e.target.value) })}
-              onFocus={(e) => e.target.select()}
             />
           </div>
         </>

@@ -48,3 +48,70 @@
 .spexs-select-item[data-state='checked'] {
   color: #c27f55;
 }
+
+/* ── In-app toast ───────────────────────────────────────────────────────── */
+.spexs-in-app-toaster {
+  width: min(40rem, calc(100vw - 2rem)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+}
+
+.spexs-in-app-toaster [data-sonner-toast] {
+  width: 100% !important;
+}
+
+.spexs-in-app-toast {
+  width: 100%;
+  background: linear-gradient(180deg, #1f2a30 0%, #182126 100%);
+  border: 1px solid rgba(248, 194, 106, 0.45);
+  border-radius: 1rem;
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(248, 194, 106, 0.08) inset;
+  color: #fffbf5;
+  padding: 1rem 1.1rem 1.05rem;
+}
+
+.spexs-in-app-toast-eyebrow {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f8c26a;
+}
+
+.spexs-in-app-toast-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.2;
+  color: #fffbf5;
+}
+
+.spexs-in-app-toast-message {
+  margin: 0.85rem 0 0;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: rgba(255, 251, 245, 0.92);
+}
+
+.spexs-in-app-toast-close {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 251, 245, 0.7);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.spexs-in-app-toast-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fffbf5;
+}

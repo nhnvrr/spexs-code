@@ -1,6 +1,11 @@
 import type { Node } from '@xyflow/react'
 import type { CreateWorkflowInput } from '@repo/shared'
 
+export type MetricOption = {
+  value: string
+  label: string
+}
+
 export type TriggerNodeData = {
   triggerType: 'threshold' | 'variance'
   metricName: string
@@ -8,6 +13,8 @@ export type TriggerNodeData = {
   thresholdValue: number
   baseValue: number
   deviationPercent: number
+  metricOptions?: MetricOption[]
+  metricPlaceholder?: string
 }
 
 export type MessageNodeData = {

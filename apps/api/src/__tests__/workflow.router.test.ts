@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createCallerFactory } from '../trpc/context.js'
 import { appRouter } from '../router.js'
 import type { Context } from '../trpc/context.js'
+import { sendEmail } from '../notifications/email.adapter.js'
+
+vi.mock('../notifications/email.adapter.js', () => ({
+  sendEmail: vi.fn().mockResolvedValue(undefined),
+}))
 
 const createCaller = createCallerFactory(appRouter)
 
@@ -14,6 +19,14 @@ function createMockContext(): Context {
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
+      },
+      workflowEvent: {
+        findFirst: vi.fn(),
+        create: vi.fn(),
+      },
+      metric: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
       },
       recipient: {
         deleteMany: vi.fn(),
@@ -49,6 +62,14 @@ const mockWorkflowWithRecipients = {
   recipients: [mockRecipient],
 }
 
+const mockMetric = {
+  id: 'm1',
+  name: 'cpu_usage',
+  value: 95,
+  createdAt: new Date('2026-03-24T08:00:00.000Z'),
+  updatedAt: new Date('2026-03-24T10:00:00.000Z'),
+}
+
 const mockWorkflowWithCount = {
   ...mockWorkflow,
   _count: { recipients: 1 },
@@ -59,6 +80,7 @@ describe('workflowRouter', () => {
 
   beforeEach(() => {
     ctx = createMockContext()
+    vi.mocked(sendEmail).mockClear()
   })
 
   describe('list', () => {
@@ -256,6 +278,100 @@ describe('workflowRouter', () => {
       await expect(caller.workflow.toggleActive({ id: 'x' })).rejects.toMatchObject({
         code: 'NOT_FOUND',
       })
+    })
+  })
+
+  describe('trigger', () => {
+    it('opens an event using the stored metric value when the condition matches', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(
+        mockWorkflowWithRecipients as never,
+      )
+      vi.mocked(ctx.prisma.metric.findUnique).mockResolvedValue(mockMetric as never)
+      vi.mocked(ctx.prisma.workflowEvent.findFirst).mockResolvedValue(null)
+      vi.mocked(ctx.prisma.workflowEvent.create).mockResolvedValue({
+        id: 'e1',
+        workflowId: '1',
+        status: 'OPEN',
+        triggeredAt: new Date(),
+        resolvedAt: null,
+        triggerSnapshot: '{}',
+      } as never)
+
+      const caller = createCaller(ctx)
+      const result = await caller.workflow.trigger({ id: '1' })
+      const createArgs = vi.mocked(ctx.prisma.workflowEvent.create).mock.calls[0]?.[0] as {
+        data: { triggerSnapshot: string }
+      }
+      const snapshot = JSON.parse(createArgs.data.triggerSnapshot) as Record<string, unknown>
+
+      expect(ctx.prisma.metric.findUnique).toHaveBeenCalledWith({ where: { name: 'cpu_usage' } })
+      expect(ctx.prisma.workflowEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            workflowId: '1',
+          }),
+        }),
+      )
+      expect(snapshot).toMatchObject({
+        metricName: 'cpu_usage',
+        metricValue: 95,
+        metricUpdatedAt: mockMetric.updatedAt.toISOString(),
+        operator: 'gt',
+        thresholdValue: 90,
+      })
+      expect(result.message).toContain('95')
+      expect(sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 'Alert: High CPU Alert - cpu_usage',
+        }),
+      )
+    })
+
+    it('rejects when the stored metric value does not satisfy the workflow', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(
+        mockWorkflowWithRecipients as never,
+      )
+      vi.mocked(ctx.prisma.metric.findUnique).mockResolvedValue({
+        ...mockMetric,
+        value: 70,
+      } as never)
+
+      const caller = createCaller(ctx)
+
+      await expect(caller.workflow.trigger({ id: '1' })).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      })
+      expect(ctx.prisma.workflowEvent.create).not.toHaveBeenCalled()
+    })
+
+    it('rejects when the workflow metric has no stored value', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(
+        mockWorkflowWithRecipients as never,
+      )
+      vi.mocked(ctx.prisma.metric.findUnique).mockResolvedValue(null)
+
+      const caller = createCaller(ctx)
+
+      await expect(caller.workflow.trigger({ id: '1' })).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      })
+    })
+  })
+
+  describe('preview', () => {
+    it('uses the stored metric value in the preview snapshot', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflow as never)
+      vi.mocked(ctx.prisma.metric.findUnique).mockResolvedValue(mockMetric as never)
+
+      const caller = createCaller(ctx)
+      const result = await caller.workflow.preview({ id: '1' })
+
+      expect(result.snapshot).toMatchObject({
+        metricName: 'cpu_usage',
+        metricValue: 95,
+        metricUpdatedAt: mockMetric.updatedAt.toISOString(),
+      })
+      expect(result.message).toContain('95')
     })
   })
 
