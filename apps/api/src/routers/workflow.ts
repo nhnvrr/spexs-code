@@ -9,7 +9,7 @@ import {
   type VarianceWorkflowSchema,
 } from '@repo/shared'
 import type { z as Zod } from 'zod'
-import type { Workflow, Recipient, Metric, PrismaClient } from '@repo/db'
+import type { Workflow, Recipient, Metric, WorkflowEvent, PrismaClient } from '@repo/db'
 import { openEvent } from './event.js'
 import { sendEmail } from '../notifications/email.adapter.js'
 
@@ -228,13 +228,9 @@ export async function triggerWorkflowWithMetric(
   workflow: WorkflowWithRecipients,
   metric: Metric,
 ): Promise<
-  | {
-      status: 'triggered'
-      event: Awaited<ReturnType<typeof openEvent>>
-      message: string
-      snapshot: Record<string, unknown>
-    }
+  | { status: 'triggered'; event: WorkflowEvent; message: string; snapshot: Record<string, unknown> }
   | { status: 'already_open' }
+  | { status: 'snoozed' }
   | { status: 'not_matched' }
 > {
   if (!matchesWorkflow(workflow, metric.value)) {
@@ -242,21 +238,17 @@ export async function triggerWorkflowWithMetric(
   }
 
   const snapshot = buildSnapshot(workflow, metric)
+  const openResult = await openEvent(prisma, workflow.id, snapshot)
 
-  try {
-    const event = await openEvent(prisma, workflow.id, snapshot)
-    const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
-
-    fireNotifications(workflow, workflow.recipients, message)
-
-    return { status: 'triggered', event, message, snapshot }
-  } catch (error) {
-    if (error instanceof TRPCError && error.code === 'CONFLICT') {
-      return { status: 'already_open' }
-    }
-
-    throw error
+  if (!openResult.ok) {
+    return openResult.reason === 'snoozed' ? { status: 'snoozed' } : { status: 'already_open' }
   }
+
+  const { event } = openResult
+  const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
+  fireNotifications(workflow, workflow.recipients, message)
+
+  return { status: 'triggered', event, message, snapshot }
 }
 
 export const workflowRouter = router({
@@ -333,6 +325,13 @@ export const workflowRouter = router({
       throw new TRPCError({
         code: 'CONFLICT',
         message: 'An open event already exists for this workflow',
+      })
+    }
+
+    if (result.status === 'snoozed') {
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'This event is currently snoozed — notifications are suppressed until the snooze window ends',
       })
     }
 

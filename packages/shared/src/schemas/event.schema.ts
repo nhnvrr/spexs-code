@@ -7,4 +7,10 @@ export const ListEventsSchema = z.object({
   status: z.enum(['OPEN', 'RESOLVED']).optional(),
 })
 
+export const SnoozeEventSchema = z.object({
+  id: z.string(),
+  minutes: z.number().int().min(1).max(1440),
+})
+
 export type ListEventsInput = z.infer<typeof ListEventsSchema>
+export type SnoozeEventInput = z.infer<typeof SnoozeEventSchema>
