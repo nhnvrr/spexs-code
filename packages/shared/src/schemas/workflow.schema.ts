@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-export const RecipientSchema = z.object({
-  channel: z.enum(['in_app', 'email']),
-  target: z.string().min(1, 'Target is required'),
-})
+export const RecipientSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('in_app'), target: z.string().default('') }),
+  z.object({ channel: z.literal('email'), target: z.string().min(1, 'Target is required') }),
+])
 
 const BaseWorkflowSchema = z.object({
   name: z.string().min(1, 'Name is required'),
