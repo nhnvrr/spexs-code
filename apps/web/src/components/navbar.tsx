@@ -1,90 +1,158 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 export function Navbar() {
   const pathname = usePathname()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const isWorkflows = pathname === '/'
   const isHistory = pathname === '/history'
   const isMetrics = pathname === '/metrics'
   const isSummary = pathname === '/summary'
 
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
   return (
-    <nav
-      style={{
-        backgroundColor: '#edeae5',
-        borderBottom: '1px solid #d6d0ca',
-        padding: '0 1.5rem',
-        height: '52px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-      }}
-    >
-      {/* Brand */}
-      <Link
-        href="/"
+    <>
+      <nav
         style={{
-          fontWeight: 800,
-          fontSize: '1.1rem',
-          color: '#c07800',
-          textDecoration: 'none',
-          letterSpacing: '-0.02em',
+          backgroundColor: '#edeae5',
+          borderBottom: '1px solid #d6d0ca',
+          padding: '0 1.5rem',
+          height: '52px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
         }}
       >
-        Spexs
-      </Link>
-
-      {/* Nav links */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        <NavLink href="/" active={isWorkflows}>
-          Workflows
-        </NavLink>
-        <NavLink href="/history" active={isHistory}>
-          History
-        </NavLink>
-        <NavLink href="/metrics" active={isMetrics}>
-          Metrics
-        </NavLink>
-        <NavLink href="/summary" active={isSummary}>
-          Summary
-        </NavLink>
-      </div>
-
-      {/* Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <a
-          href="https://github.com/nhnvrr/spexs-code"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="GitHub repository"
-          style={{ color: '#1c1714', opacity: 0.55, display: 'flex', alignItems: 'center' }}
-        >
-          <GitHubIcon />
-          <span style={{ marginLeft: '0.375rem', fontSize: '0.85rem', fontWeight: 500 }}>Source code</span>
-        </a>
+        {/* Brand */}
         <Link
-          href="/workflows/new"
+          href="/"
+          onClick={closeMenu}
           style={{
-            backgroundColor: '#c07800',
-            color: '#1c1714',
-            fontWeight: 600,
-            padding: '0.4rem 1rem',
-            borderRadius: '0.375rem',
+            fontWeight: 800,
+            fontSize: '1.1rem',
+            color: '#c07800',
             textDecoration: 'none',
-            fontSize: '0.85rem',
-            whiteSpace: 'nowrap',
+            letterSpacing: '-0.02em',
           }}
         >
-          New workflow
+          Spexs
         </Link>
-      </div>
-    </nav>
+
+        {/* Nav links - desktop */}
+        <div className="navbar-nav-links" style={{ alignItems: 'center', gap: '0.25rem' }}>
+          <NavLink href="/" active={isWorkflows}>Workflows</NavLink>
+          <NavLink href="/history" active={isHistory}>History</NavLink>
+          <NavLink href="/metrics" active={isMetrics}>Metrics</NavLink>
+          <NavLink href="/summary" active={isSummary}>Summary</NavLink>
+        </div>
+
+        {/* Actions - desktop */}
+        <div className="navbar-actions" style={{ alignItems: 'center', gap: '0.75rem' }}>
+          <a
+            href="https://github.com/nhnvrr/spexs-code"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="GitHub repository"
+            style={{ color: '#1c1714', opacity: 0.55, display: 'flex', alignItems: 'center' }}
+          >
+            <GitHubIcon />
+            <span style={{ marginLeft: '0.375rem', fontSize: '0.85rem', fontWeight: 500 }}>Source code</span>
+          </a>
+          <Link
+            href="/workflows/new"
+            style={{
+              backgroundColor: '#c07800',
+              color: '#1c1714',
+              fontWeight: 600,
+              padding: '0.4rem 1rem',
+              borderRadius: '0.375rem',
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            New workflow
+          </Link>
+        </div>
+
+        {/* Hamburger button - mobile only */}
+        <button
+          className="navbar-hamburger"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+        >
+          {menuOpen ? (
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="4" y1="4" x2="18" y2="18" />
+              <line x1="18" y1="4" x2="4" y2="18" />
+            </svg>
+          ) : (
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="19" y2="6" />
+              <line x1="3" y1="11" x2="19" y2="11" />
+              <line x1="3" y1="16" x2="19" y2="16" />
+            </svg>
+          )}
+        </button>
+      </nav>
+
+      {/* Mobile dropdown menu */}
+      {menuOpen && (
+        <div className="navbar-mobile-menu">
+          <NavLink href="/" active={isWorkflows} onClick={closeMenu}>Workflows</NavLink>
+          <NavLink href="/history" active={isHistory} onClick={closeMenu}>History</NavLink>
+          <NavLink href="/metrics" active={isMetrics} onClick={closeMenu}>Metrics</NavLink>
+          <NavLink href="/summary" active={isSummary} onClick={closeMenu}>Summary</NavLink>
+          <div
+            style={{
+              marginTop: '0.5rem',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid #d6d0ca',
+              display: 'flex',
+              gap: '0.75rem',
+              alignItems: 'center',
+            }}
+          >
+            <Link
+              href="/workflows/new"
+              onClick={closeMenu}
+              style={{
+                backgroundColor: '#c07800',
+                color: '#1c1714',
+                fontWeight: 600,
+                padding: '0.45rem 1.1rem',
+                borderRadius: '0.375rem',
+                textDecoration: 'none',
+                fontSize: '0.9rem',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              New workflow
+            </Link>
+            <a
+              href="https://github.com/nhnvrr/spexs-code"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="GitHub repository"
+              style={{ color: '#1c1714', opacity: 0.5, display: 'flex', alignItems: 'center' }}
+            >
+              <GitHubIcon />
+            </a>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -99,15 +167,18 @@ function GitHubIcon() {
 function NavLink({
   href,
   active,
+  onClick,
   children,
 }: {
   href: string
   active: boolean
+  onClick?: () => void
   children: React.ReactNode
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       style={{
         fontSize: '0.875rem',
         fontWeight: active ? 600 : 400,

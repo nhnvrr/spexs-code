@@ -115,3 +115,70 @@
   background: rgba(255, 255, 255, 0.12);
   color: #fffbf5;
 }
+
+/* ── Responsive Navbar ── */
+.navbar-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.navbar-hamburger {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1c1714;
+  padding: 0.35rem;
+  border-radius: 0.375rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-mobile-menu {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  right: 0;
+  background-color: #edeae5;
+  border-bottom: 1px solid #d6d0ca;
+  padding: 0.75rem 1rem 1rem;
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  box-shadow: 0 4px 12px rgba(28, 23, 20, 0.08);
+}
+
+@media (max-width: 640px) {
+  .navbar-nav-links,
+  .navbar-actions {
+    display: none;
+  }
+
+  .navbar-hamburger {
+    display: flex;
+  }
+}
+
+/* ── Event history responsive filters ── */
+.event-filter-workflow {
+  width: 200px;
+}
+
+.event-filter-status {
+  width: 150px;
+}
+
+@media (max-width: 640px) {
+  .event-filter-workflow,
+  .event-filter-status {
+    width: 100%;
+  }
+}
