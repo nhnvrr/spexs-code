@@ -97,11 +97,14 @@ function buildTriggerDisplay(
   return null
 }
 
+const SNOOZE_PRESETS = [1, 5, 15, 30, 60] as const
+
 export function EventHistory() {
   const [workflowId, setWorkflowId] = useState<string>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(5)
+  const [snoozeOpenId, setSnoozeOpenId] = useState<string | null>(null)
 
   const { data: workflows = [] } = trpc.workflow.list.useQuery()
   const utils = trpc.useUtils()
@@ -116,6 +119,15 @@ export function EventHistory() {
   const resolve = trpc.event.resolve.useMutation({
     onSuccess: () => {
       toast.success('Event resolved')
+      void utils.event.list.invalidate()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+
+  const snooze = trpc.event.snooze.useMutation({
+    onSuccess: (_, vars) => {
+      toast.success(`Event snoozed for ${vars.minutes} min`)
+      setSnoozeOpenId(null)
       void utils.event.list.invalidate()
     },
     onError: (e) => toast.error(e.message),
@@ -191,133 +203,193 @@ export function EventHistory() {
             No events found.
           </p>
         ) : (
-          <table
-            style={{
-              width: '100%',
-              tableLayout: 'fixed',
-              borderCollapse: 'separate',
-              borderSpacing: '0 0.5rem',
-            }}
-          >
-            <thead>
-              <tr>
-                <HeaderCell width="20%">Workflow</HeaderCell>
-                <HeaderCell width="23%">Trigger values</HeaderCell>
-                <HeaderCell width="9%">Status</HeaderCell>
-                <HeaderCell width="18%">Triggered</HeaderCell>
-                <HeaderCell width="18%">Resolved</HeaderCell>
-                <HeaderCell width="12%" align="right">
-                  Actions
-                </HeaderCell>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => {
-                const isOpen = event.status === 'OPEN'
-                const isResolving = resolve.isPending && resolve.variables?.id === event.id
-                const triggerDisplay = buildTriggerDisplay(event.triggerSnapshot)
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              style={{
+                width: '100%',
+                minWidth: '640px',
+                tableLayout: 'fixed',
+                borderCollapse: 'separate',
+                borderSpacing: '0 0.5rem',
+              }}
+            >
+              <thead>
+                <tr>
+                  <HeaderCell width="18%">Workflow</HeaderCell>
+                  <HeaderCell width="20%">Trigger values</HeaderCell>
+                  <HeaderCell width="11%">Status</HeaderCell>
+                  <HeaderCell width="15%">Triggered</HeaderCell>
+                  <HeaderCell width="15%">Resolved</HeaderCell>
+                  <HeaderCell width="21%" align="right">
+                    Actions
+                  </HeaderCell>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => {
+                  const isOpen = event.status === 'OPEN'
+                  const isResolving = resolve.isPending && resolve.variables?.id === event.id
+                  const isSnoozingThis = snooze.isPending && snooze.variables?.id === event.id
+                  const triggerDisplay = buildTriggerDisplay(event.triggerSnapshot)
+                  const snoozedUntil = event.snoozedUntil ? new Date(event.snoozedUntil) : null
+                  const isSnoozed = snoozedUntil !== null && snoozedUntil > new Date()
+                  const showSnoozePresets = snoozeOpenId === event.id
 
-                return (
-                  <tr key={event.id} style={{ opacity: isResolving ? 0.5 : 1, transition: 'opacity 0.15s' }}>
-                    <BodyCell rounded="left">
-                      <span
-                        style={{
-                          display: 'block',
-                          fontWeight: 700,
-                          color: '#1c1714',
-                          fontSize: '0.9rem',
-                          lineHeight: 1.35,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {event.workflow.name}
-                      </span>
-                    </BodyCell>
-
-                    <BodyCell>
-                      {triggerDisplay ? (
-                        <div
+                  return (
+                    <tr
+                      key={event.id}
+                      style={{
+                        opacity: isResolving || isSnoozingThis ? 0.5 : 1,
+                        transition: 'opacity 0.15s',
+                      }}
+                    >
+                      <BodyCell rounded="left">
+                        <span
                           style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.4rem',
-                            minWidth: 0,
+                            display: 'block',
+                            fontWeight: 700,
+                            color: '#1c1714',
+                            fontSize: '0.9rem',
+                            lineHeight: 1.35,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          <span
+                          {event.workflow.name}
+                        </span>
+                      </BodyCell>
+
+                      <BodyCell>
+                        {triggerDisplay ? (
+                          <div
                             style={{
-                              color: '#1c1714',
-                              fontSize: '0.8rem',
-                              lineHeight: 1.4,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              flexShrink: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              minWidth: 0,
                             }}
                           >
-                            Trigger value {triggerDisplay.currentValue}
+                            <span
+                              style={{
+                                color: '#1c1714',
+                                fontSize: '0.8rem',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 1,
+                              }}
+                            >
+                              {triggerDisplay.currentValue}
+                            </span>
+                            <span
+                              style={{
+                                color: '#b14646',
+                                fontWeight: 600,
+                                fontSize: '0.75rem',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0,
+                              }}
+                            >
+                              {triggerDisplay.condition}
+                            </span>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.45 }}>
+                            —
                           </span>
-                          <span
+                        )}
+                      </BodyCell>
+
+                      <BodyCell>
+                        {isSnoozed && snoozedUntil ? (
+                          <SnoozeBadge until={snoozedUntil} />
+                        ) : (
+                          <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
+                        )}
+                      </BodyCell>
+
+                      <BodyCell>
+                        <DateValue value={formatDate(event.triggeredAt)} />
+                      </BodyCell>
+
+                      <BodyCell>
+                        <DateValue value={formatDate(event.resolvedAt)} />
+                      </BodyCell>
+
+                      <BodyCell rounded="right" align="right">
+                        {isOpen && (
+                          <div
                             style={{
-                              color: '#b14646',
-                              fontWeight: 600,
-                              fontSize: '0.78rem',
-                              lineHeight: 1.4,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              flexShrink: 0,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.35rem',
+                              alignItems: 'flex-end',
                             }}
                           >
-                            {triggerDisplay.condition}
-                          </span>
-                        </div>
-                      ) : (
-                        <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.45 }}>—</span>
-                      )}
-                    </BodyCell>
-
-                    <BodyCell>
-                      <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
-                    </BodyCell>
-
-                    <BodyCell>
-                      <DateValue value={formatDate(event.triggeredAt)} />
-                    </BodyCell>
-
-                    <BodyCell>
-                      <DateValue value={formatDate(event.resolvedAt)} />
-                    </BodyCell>
-
-                    <BodyCell rounded="right" align="right">
-                      {isOpen && (
-                        <button
-                          onClick={() => resolve.mutate({ id: event.id })}
-                          disabled={isResolving}
-                          style={{
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
-                            color: '#f8f6f3',
-                            backgroundColor: '#5fa77b',
-                            border: 'none',
-                            borderRadius: '0.25rem',
-                            padding: '0.3rem 0.65rem',
-                            cursor: isResolving ? 'not-allowed' : 'pointer',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {isResolving ? '…' : 'Resolve'}
-                        </button>
-                      )}
-                    </BodyCell>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                            <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                              <button
+                                onClick={() => resolve.mutate({ id: event.id })}
+                                disabled={isResolving}
+                                style={actionBtn('#5fa77b', isResolving)}
+                              >
+                                {isResolving ? '…' : 'Resolve'}
+                              </button>
+                              {!showSnoozePresets && (
+                                <button
+                                  onClick={() => setSnoozeOpenId(event.id)}
+                                  style={actionBtn('#c07800', false)}
+                                >
+                                  Snooze
+                                </button>
+                              )}
+                            </div>
+                            {showSnoozePresets && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: '0.25rem',
+                                  alignItems: 'center',
+                                  flexWrap: 'wrap',
+                                  justifyContent: 'flex-end',
+                                }}
+                              >
+                                {SNOOZE_PRESETS.map((min) => (
+                                  <button
+                                    key={min}
+                                    onClick={() => snooze.mutate({ id: event.id, minutes: min })}
+                                    disabled={isSnoozingThis}
+                                    style={snoozePresetBtn(isSnoozingThis)}
+                                  >
+                                    {min >= 60 ? `${min / 60}h` : `${min}m`}
+                                  </button>
+                                ))}
+                                <button
+                                  onClick={() => setSnoozeOpenId(null)}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    color: '#1c1714',
+                                    opacity: 0.4,
+                                    cursor: 'pointer',
+                                    fontSize: '0.85rem',
+                                    padding: '0.2rem',
+                                    lineHeight: 1,
+                                  }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </BodyCell>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {/* Pagination */}
@@ -363,6 +435,59 @@ export function EventHistory() {
         </div>
       </div>
     </main>
+  )
+}
+
+function actionBtn(color: string, disabled: boolean): React.CSSProperties {
+  return {
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    color: '#f8f6f3',
+    backgroundColor: color,
+    border: 'none',
+    borderRadius: '0.25rem',
+    padding: '0.28rem 0.55rem',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    whiteSpace: 'nowrap',
+    opacity: disabled ? 0.6 : 1,
+  }
+}
+
+function snoozePresetBtn(disabled: boolean): React.CSSProperties {
+  return {
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    color: '#c07800',
+    backgroundColor: 'transparent',
+    border: '1px solid #c07800',
+    borderRadius: '0.2rem',
+    padding: '0.2rem 0.4rem',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    whiteSpace: 'nowrap',
+    opacity: disabled ? 0.5 : 1,
+  }
+}
+
+function SnoozeBadge({ until }: { until: Date }) {
+  const time = until.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        width: 'fit-content',
+        fontSize: '0.68rem',
+        fontWeight: 600,
+        padding: '0.1rem 0.4rem',
+        borderRadius: '9999px',
+        color: '#7a5c00',
+        backgroundColor: '#c0780018',
+        border: '1px solid #c07800',
+        whiteSpace: 'nowrap',
+      }}
+      title={`Snoozed until ${until.toLocaleString()}`}
+    >
+      ⏳ {time}
+    </span>
   )
 }
 
@@ -433,7 +558,7 @@ function BodyCell({
         backgroundColor: '#e2dcd6',
         padding: '0.85rem 1rem',
         minWidth: 0,
-        verticalAlign: 'top',
+        verticalAlign: 'middle',
         textAlign: align,
         borderTopLeftRadius: rounded === 'left' ? '0.6rem' : 0,
         borderBottomLeftRadius: rounded === 'left' ? '0.6rem' : 0,

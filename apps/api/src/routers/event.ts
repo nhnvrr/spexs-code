@@ -2,35 +2,43 @@ import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import type { PrismaClient, WorkflowEvent } from '@repo/db'
 import { router, publicProcedure } from '../trpc/context.js'
-import { ListEventsSchema } from '@repo/shared'
+import { ListEventsSchema, SnoozeEventSchema } from '@repo/shared'
 
 // ── Internal helper ────────────────────────────────────────────────────────
 //
 // Used by workflow.trigger (feat/workflow-triggers).
 // Enforces the anti-duplicate rule: only one OPEN event per workflow at a time.
+// Returns a discriminated result instead of throwing so callers can handle
+// snooze conflicts differently from plain duplicate conflicts.
+
+export type OpenEventResult =
+  | { ok: true; event: WorkflowEvent }
+  | { ok: false; reason: 'conflict' | 'snoozed' }
 
 export async function openEvent(
   prisma: PrismaClient,
   workflowId: string,
   triggerSnapshot: Record<string, unknown>,
-): Promise<WorkflowEvent> {
+): Promise<OpenEventResult> {
   const existing = await prisma.workflowEvent.findFirst({
     where: { workflowId, status: 'OPEN' },
   })
 
   if (existing) {
-    throw new TRPCError({
-      code: 'CONFLICT',
-      message: 'An open event already exists for this workflow',
-    })
+    const now = new Date()
+    if (existing.snoozedUntil && existing.snoozedUntil > now) {
+      return { ok: false, reason: 'snoozed' }
+    }
+    return { ok: false, reason: 'conflict' }
   }
 
-  return prisma.workflowEvent.create({
+  const event = await prisma.workflowEvent.create({
     data: {
       workflowId,
       triggerSnapshot: JSON.stringify(triggerSnapshot),
     },
   })
+  return { ok: true, event }
 }
 
 // ── Router ─────────────────────────────────────────────────────────────────
@@ -72,7 +80,20 @@ export const eventRouter = router({
     }
     return ctx.prisma.workflowEvent.update({
       where: { id: input.id },
-      data: { status: 'RESOLVED', resolvedAt: new Date() },
+      data: { status: 'RESOLVED', resolvedAt: new Date(), snoozedUntil: null },
+    })
+  }),
+
+  snooze: publicProcedure.input(SnoozeEventSchema).mutation(async ({ ctx, input }) => {
+    const event = await ctx.prisma.workflowEvent.findUnique({ where: { id: input.id } })
+    if (!event) throw new TRPCError({ code: 'NOT_FOUND', message: 'Event not found' })
+    if (event.status !== 'OPEN') {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Only open events can be snoozed' })
+    }
+    const snoozedUntil = new Date(Date.now() + input.minutes * 60_000)
+    return ctx.prisma.workflowEvent.update({
+      where: { id: input.id },
+      data: { snoozedUntil },
     })
   }),
 })

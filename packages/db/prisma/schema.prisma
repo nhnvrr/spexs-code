@@ -46,6 +46,7 @@ model WorkflowEvent {
   status          EventStatus @default(OPEN)
   triggeredAt     DateTime    @default(now())
   resolvedAt      DateTime?
+  snoozedUntil    DateTime?
   triggerSnapshot String
   workflow        Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
 

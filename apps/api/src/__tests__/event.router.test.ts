@@ -50,6 +50,7 @@ const mockEvent = {
   status: 'OPEN' as const,
   triggeredAt: new Date(),
   resolvedAt: null,
+  snoozedUntil: null,
   triggerSnapshot: JSON.stringify({ triggerType: 'threshold', metricValue: 95 }),
 }
 
@@ -137,14 +138,22 @@ describe('openEvent helper', () => {
         }),
       }),
     )
-    expect(result.status).toBe('OPEN')
+    expect(result).toMatchObject({ ok: true })
+    if (result.ok) expect(result.event.status).toBe('OPEN')
   })
 
-  it('throws CONFLICT if an open event already exists', async () => {
+  it('returns conflict result if an open event already exists', async () => {
     vi.mocked(prisma.workflowEvent.findFirst).mockResolvedValue(mockEvent as never)
-    await expect(
-      openEvent(prisma, 'w1', { triggerType: 'threshold', metricValue: 95 }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    const result = await openEvent(prisma, 'w1', { triggerType: 'threshold', metricValue: 95 })
+    expect(result).toMatchObject({ ok: false, reason: 'conflict' })
+    expect(prisma.workflowEvent.create).not.toHaveBeenCalled()
+  })
+
+  it('returns snoozed result if the open event is within snooze window', async () => {
+    const snoozedEvent = { ...mockEvent, snoozedUntil: new Date(Date.now() + 600_000) }
+    vi.mocked(prisma.workflowEvent.findFirst).mockResolvedValue(snoozedEvent as never)
+    const result = await openEvent(prisma, 'w1', { triggerType: 'threshold', metricValue: 95 })
+    expect(result).toMatchObject({ ok: false, reason: 'snoozed' })
     expect(prisma.workflowEvent.create).not.toHaveBeenCalled()
   })
 })
