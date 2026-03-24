@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 
 export { PrismaClient };
-export type { Workflow, Recipient } from "@prisma/client";
-export { TriggerType, Operator, RecipientChannel } from "@prisma/client";
+export type { Workflow, Recipient, WorkflowEvent } from "@prisma/client";
+export { TriggerType, Operator, RecipientChannel, EventStatus } from "@prisma/client";
 
 let prisma: PrismaClient | undefined;
 

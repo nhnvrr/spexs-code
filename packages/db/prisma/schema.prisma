@@ -8,9 +8,9 @@ datasource db {
 }
 
 model Workflow {
-  id               String           @id @default(cuid())
+  id               String          @id @default(cuid())
   name             String
-  active           Boolean          @default(true)
+  active           Boolean         @default(true)
   triggerType      TriggerType
   metricName       String?
   operator         Operator?
@@ -19,8 +19,9 @@ model Workflow {
   deviationPercent Float?
   outputMessage    String
   recipients       Recipient[]
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  events           WorkflowEvent[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 model Recipient {
@@ -29,6 +30,18 @@ model Recipient {
   channel    RecipientChannel
   target     String
   workflow   Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model WorkflowEvent {
+  id              String      @id @default(cuid())
+  workflowId      String
+  status          EventStatus @default(OPEN)
+  triggeredAt     DateTime    @default(now())
+  resolvedAt      DateTime?
+  triggerSnapshot String
+  workflow        Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, status])
 }
 
 enum TriggerType {
@@ -48,4 +61,9 @@ enum Operator {
 enum RecipientChannel {
   in_app
   email
+}
+
+enum EventStatus {
+  OPEN
+  RESOLVED
 }
