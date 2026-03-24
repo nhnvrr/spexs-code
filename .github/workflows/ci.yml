@@ -11,32 +11,12 @@ jobs:
     name: Typecheck & Test
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mydb
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mydb
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -50,11 +30,6 @@ jobs:
       - name: Build packages
         run: pnpm build:packages
 
-      - name: Run Prisma migration
-        run: pnpm --filter @repo/db migrate -- --name ci
-        env:
-          DATABASE_URL: ${{ env.DATABASE_URL }}
-
       - name: Typecheck API
         run: pnpm --filter @repo/api build
 
@@ -63,5 +38,3 @@ jobs:
 
       - name: Run tests
         run: pnpm test
-        env:
-          DATABASE_URL: ${{ env.DATABASE_URL }}
