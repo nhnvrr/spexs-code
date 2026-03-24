@@ -94,6 +94,17 @@ export const workflowRouter = router({
       })
     }),
 
+  toggleActive: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const workflow = await ctx.prisma.workflow.findUnique({ where: { id: input.id } })
+      if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
+      return ctx.prisma.workflow.update({
+        where: { id: input.id },
+        data: { active: !workflow.active },
+      })
+    }),
+
   delete: publicProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {

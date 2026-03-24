@@ -212,6 +212,38 @@ describe('workflowRouter', () => {
     })
   })
 
+  describe('toggleActive', () => {
+    it('flips active from true to false', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflow as never)
+      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({ ...mockWorkflow, active: false } as never)
+      const caller = createCaller(ctx)
+      const result = await caller.workflow.toggleActive({ id: '1' })
+      expect(ctx.prisma.workflow.update).toHaveBeenCalledWith({
+        where: { id: '1' },
+        data: { active: false },
+      })
+      expect(result.active).toBe(false)
+    })
+
+    it('flips active from false to true', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue({ ...mockWorkflow, active: false } as never)
+      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({ ...mockWorkflow, active: true } as never)
+      const caller = createCaller(ctx)
+      const result = await caller.workflow.toggleActive({ id: '1' })
+      expect(ctx.prisma.workflow.update).toHaveBeenCalledWith({
+        where: { id: '1' },
+        data: { active: true },
+      })
+      expect(result.active).toBe(true)
+    })
+
+    it('throws NOT_FOUND if workflow missing', async () => {
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(null)
+      const caller = createCaller(ctx)
+      await expect(caller.workflow.toggleActive({ id: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    })
+  })
+
   describe('delete', () => {
     it('deletes a workflow', async () => {
       vi.mocked(ctx.prisma.workflow.delete).mockResolvedValue(mockWorkflow as never)

@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { WorkflowList } from '../workflow-list'
 
 const mockWorkflows = [
@@ -42,6 +43,18 @@ describe('WorkflowList', () => {
     render(<WorkflowList workflows={mockWorkflows} />)
     expect(screen.getByText('2 recipients')).toBeInTheDocument()
     expect(screen.getByText('1 recipient')).toBeInTheDocument()
+  })
+
+  it('calls onToggle when the active badge is clicked', async () => {
+    const onToggle = vi.fn()
+    render(<WorkflowList workflows={mockWorkflows} onToggle={onToggle} />)
+    await userEvent.click(screen.getByText('active'))
+    expect(onToggle).toHaveBeenCalledWith('1')
+  })
+
+  it('shows loading indicator while toggling', () => {
+    render(<WorkflowList workflows={mockWorkflows} onToggle={vi.fn()} togglingId="1" />)
+    expect(screen.getByText('…')).toBeInTheDocument()
   })
 
   it('shows empty state when no workflows', () => {

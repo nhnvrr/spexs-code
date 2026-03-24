@@ -1,13 +1,18 @@
+'use client'
+
 import Link from 'next/link'
-import { trpcServer } from '@/lib/trpc-server'
-import { WorkflowList, type WorkflowListItem } from '@/components/workflow-list'
+import { trpc } from '@/lib/trpc'
+import { WorkflowList } from '@/components/workflow-list'
 
-export const dynamic = 'force-dynamic'
+export default function HomePage() {
+  const { data: workflows = [], isLoading } = trpc.workflow.list.useQuery()
+  const utils = trpc.useUtils()
 
-export default async function HomePage() {
-  const workflows = await trpcServer.workflow.list.query()
+  const toggleActive = trpc.workflow.toggleActive.useMutation({
+    onSuccess: () => utils.workflow.list.invalidate(),
+  })
 
-  const items: WorkflowListItem[] = workflows.map((w) => ({
+  const items = workflows.map((w) => ({
     id: w.id,
     name: w.name,
     active: w.active,
@@ -35,7 +40,18 @@ export default async function HomePage() {
             New workflow
           </Link>
         </div>
-        <WorkflowList workflows={items} />
+
+        {isLoading ? (
+          <p style={{ color: '#fffbf5', opacity: 0.4, textAlign: 'center', padding: '2rem 0' }}>
+            Loading…
+          </p>
+        ) : (
+          <WorkflowList
+            workflows={items}
+            togglingId={toggleActive.isPending ? toggleActive.variables?.id : undefined}
+            onToggle={(id) => toggleActive.mutate({ id })}
+          />
+        )}
       </div>
     </main>
   )
