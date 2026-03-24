@@ -303,7 +303,7 @@ export function WorkflowBuilder(props: Props) {
         style={{
           display: 'flex',
           flexDirection: 'column',
-          height: '100vh',
+          height: 'calc(100vh - 52px)',
           backgroundColor: '#f8f6f3',
         }}
       >

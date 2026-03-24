@@ -95,19 +95,33 @@ export function RecipientNode({ data, id }: NodeProps) {
         />
       </div>
 
-      <div>
-        <Label accent={accent} htmlFor={`${id}-target`}>
-          Target
-        </Label>
-        <TextInput
-          id={`${id}-target`}
-          value={d.target}
-          placeholder={d.channel === 'email' ? 'user@example.com' : 'user-id'}
-          onChange={(e) => update({ target: e.target.value })}
-          onFocus={(e) => (e.currentTarget.style.borderColor = accent)}
-          onBlur={(e) => (e.currentTarget.style.borderColor = '#4a5a66')}
-        />
-      </div>
+      {d.channel === 'email' ? (
+        <div>
+          <Label accent={accent} htmlFor={`${id}-target`}>
+            Target
+          </Label>
+          <TextInput
+            id={`${id}-target`}
+            value={d.target}
+            placeholder="user@example.com"
+            onChange={(e) => update({ target: e.target.value })}
+            onFocus={(e) => (e.currentTarget.style.borderColor = accent)}
+            onBlur={(e) => (e.currentTarget.style.borderColor = '#4a5a66')}
+          />
+        </div>
+      ) : (
+        <p
+          style={{
+            margin: 0,
+            fontSize: '0.78rem',
+            color: '#1c1714',
+            opacity: 0.5,
+            fontStyle: 'italic',
+          }}
+        >
+          Delivered as in-app toast
+        </p>
+      )}
     </div>
   )
 }
