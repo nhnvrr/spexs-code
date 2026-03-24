@@ -1,7 +1,5 @@
 # Spexs
 
-Workflow alerting and monitoring platform. Define workflows that watch metrics, trigger events when thresholds are breached, and manage those events through a full lifecycle (open → snoozed → resolved).
-
 Monorepo with:
 
 - `apps/web`: Next.js 15 + React 19
