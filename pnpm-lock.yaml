@@ -164,14 +164,14 @@ importers:
   packages/db:
     dependencies:
       '@prisma/client':
-        specifier: ^6.5.0
+        specifier: 6.19.2
         version: 6.19.2(prisma@6.19.2(magicast@0.3.5)(typescript@5.9.3))(typescript@5.9.3)
     devDependencies:
       '@vitest/coverage-v8':
         specifier: ^3.1.1
         version: 3.2.4(vitest@3.2.4(@types/node@22.19.15)(jiti@2.6.1)(jsdom@26.1.0)(lightningcss@1.32.0)(tsx@4.21.0))
       prisma:
-        specifier: ^6.5.0
+        specifier: 6.19.2
         version: 6.19.2(magicast@0.3.5)(typescript@5.9.3)
       tsx:
         specifier: ^4.19.0
