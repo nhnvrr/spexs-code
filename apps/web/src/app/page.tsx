@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { trpc } from '@/lib/trpc'
 import { WorkflowList } from '@/components/workflow-list'
+import { showInAppToast } from '@/lib/in-app-toast'
 
 type TriggerFeedback = { ok: boolean; message: string }
 
@@ -20,7 +20,11 @@ export default function HomePage() {
 
   const trigger = trpc.workflow.trigger.useMutation({
     onSuccess: (result, variables) => {
-      toast.info(result.message, { duration: 6000 })
+      const workflow = items.find((item) => item.id === variables.id)
+      showInAppToast({
+        workflowName: workflow?.name ?? 'Workflow notification',
+        message: result.message,
+      })
       setTriggerFeedback((prev) => ({
         ...prev,
         [variables.id]: { ok: true, message: 'Event opened' },

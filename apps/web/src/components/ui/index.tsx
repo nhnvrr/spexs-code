@@ -53,19 +53,43 @@ interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id?: string
 }
 
-export function TextInput({ style, className, ...props }: TextInputProps) {
+export function TextInput({
+  style,
+  className,
+  type,
+  inputMode,
+  onFocus,
+  onBlur,
+  ...props
+}: TextInputProps) {
+  const isNumeric = type === 'number'
+
   return (
     <input
       {...props}
+      type={isNumeric ? 'text' : type}
+      inputMode={isNumeric ? (inputMode ?? 'decimal') : inputMode}
       className={`nodrag${className ? ` ${className}` : ''}`}
-      style={{ ...inputBase, ...style }}
+      style={{
+        ...inputBase,
+        ...(isNumeric
+          ? {
+              textAlign: 'right',
+              fontVariantNumeric: 'tabular-nums',
+            }
+          : {}),
+        ...style,
+      }}
       onFocus={(e) => {
         e.currentTarget.style.borderColor = '#c07800'
-        props.onFocus?.(e)
+        if (isNumeric) {
+          e.currentTarget.select()
+        }
+        onFocus?.(e)
       }}
       onBlur={(e) => {
         e.currentTarget.style.borderColor = '#b8b0a8'
-        props.onBlur?.(e)
+        onBlur?.(e)
       }}
     />
   )

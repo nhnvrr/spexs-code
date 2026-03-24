@@ -9,7 +9,7 @@ import {
   type VarianceWorkflowSchema,
 } from '@repo/shared'
 import type { z as Zod } from 'zod'
-import type { Workflow, Recipient } from '@repo/db'
+import type { Workflow, Recipient, Metric, PrismaClient } from '@repo/db'
 import { openEvent } from './event.js'
 import { sendEmail } from '../notifications/email.adapter.js'
 
@@ -60,25 +60,157 @@ function toWorkflowData(
   }
 }
 
-function buildSnapshot(workflow: Workflow, metricValue: number): Record<string, unknown> {
-  const base: Record<string, unknown> = {
-    workflowName: workflow.name,
-    metricName: workflow.metricName ?? '',
-    metricValue,
+function getMetricNameOrThrow(workflow: Workflow): string {
+  if (!workflow.metricName) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message: 'Workflow has no metric configured',
+    })
   }
-  if (workflow.triggerType === 'threshold') {
-    return { ...base, operator: workflow.operator, thresholdValue: workflow.thresholdValue }
-  }
-  return { ...base, baseValue: workflow.baseValue, deviationPercent: workflow.deviationPercent }
+
+  return workflow.metricName
 }
 
-function fireNotifications(workflowName: string, recipients: Recipient[], message: string): void {
+function getThresholdOperatorOrThrow(workflow: Workflow): NonNullable<Workflow['operator']> {
+  if (!workflow.operator) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message: 'Threshold workflow has no operator configured',
+    })
+  }
+
+  return workflow.operator
+}
+
+function getRequiredNumber(value: number | null, message: string): number {
+  if (value === null) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message,
+    })
+  }
+
+  return value
+}
+
+async function getMetricOrThrow(prisma: PrismaClient, workflow: Workflow): Promise<Metric> {
+  const metricName = getMetricNameOrThrow(workflow)
+  const metric = await prisma.metric.findUnique({
+    where: { name: metricName },
+  })
+
+  if (!metric) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message: `Metric "${metricName}" has no stored value`,
+    })
+  }
+
+  return metric
+}
+
+function calculateDeltaPercent(metricValue: number, baseValue: number): number {
+  if (baseValue === 0) {
+    return metricValue === 0 ? 0 : Number.POSITIVE_INFINITY
+  }
+
+  const rawDelta = (Math.abs(metricValue - baseValue) / Math.abs(baseValue)) * 100
+  return Number(rawDelta.toFixed(2))
+}
+
+function matchesThreshold(workflow: Workflow, metricValue: number): boolean {
+  const thresholdValue = getRequiredNumber(
+    workflow.thresholdValue,
+    'Threshold workflow has no threshold value configured',
+  )
+  const operator = getThresholdOperatorOrThrow(workflow)
+
+  switch (operator) {
+    case 'gt':
+      return metricValue > thresholdValue
+    case 'lt':
+      return metricValue < thresholdValue
+    case 'gte':
+      return metricValue >= thresholdValue
+    case 'lte':
+      return metricValue <= thresholdValue
+    case 'eq':
+      return metricValue === thresholdValue
+    case 'neq':
+      return metricValue !== thresholdValue
+  }
+}
+
+function matchesVariance(workflow: Workflow, metricValue: number): boolean {
+  const baseValue = getRequiredNumber(
+    workflow.baseValue,
+    'Variance workflow has no base value configured',
+  )
+  const deviationPercent = getRequiredNumber(
+    workflow.deviationPercent,
+    'Variance workflow has no deviation percent configured',
+  )
+
+  return calculateDeltaPercent(metricValue, baseValue) >= deviationPercent
+}
+
+function matchesWorkflow(workflow: Workflow, metricValue: number): boolean {
+  if (workflow.triggerType === 'threshold') {
+    return matchesThreshold(workflow, metricValue)
+  }
+
+  return matchesVariance(workflow, metricValue)
+}
+
+function buildSnapshot(workflow: Workflow, metric: Metric): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    workflowName: workflow.name,
+    metricName: getMetricNameOrThrow(workflow),
+    metricValue: metric.value,
+    metricUpdatedAt: metric.updatedAt.toISOString(),
+  }
+  if (workflow.triggerType === 'threshold') {
+    return {
+      ...base,
+      operator: getThresholdOperatorOrThrow(workflow),
+      thresholdValue: getRequiredNumber(
+        workflow.thresholdValue,
+        'Threshold workflow has no threshold value configured',
+      ),
+    }
+  }
+  const baseValue = getRequiredNumber(
+    workflow.baseValue,
+    'Variance workflow has no base value configured',
+  )
+  return {
+    ...base,
+    baseValue,
+    deviationPercent: getRequiredNumber(
+      workflow.deviationPercent,
+      'Variance workflow has no deviation percent configured',
+    ),
+    deltaPercent: calculateDeltaPercent(metric.value, baseValue),
+  }
+}
+
+function buildEmailSubject(workflow: Pick<Workflow, 'name' | 'metricName'>): string {
+  return workflow.metricName
+    ? `Alert: ${workflow.name} - ${workflow.metricName}`
+    : `Alert: ${workflow.name}`
+}
+
+function fireNotifications(
+  workflow: Pick<Workflow, 'name' | 'metricName'>,
+  recipients: Recipient[],
+  message: string,
+): void {
   void Promise.allSettled(
     recipients.map((r) => {
       if (r.channel === 'email') {
         return sendEmail({
           to: r.target,
-          subject: `Alert: ${workflowName}`,
+          subject: buildEmailSubject(workflow),
           text: message,
         })
       }
@@ -87,6 +219,44 @@ function fireNotifications(workflowName: string, recipients: Recipient[], messag
       return Promise.resolve()
     }),
   )
+}
+
+export type WorkflowWithRecipients = Workflow & { recipients: Recipient[] }
+
+export async function triggerWorkflowWithMetric(
+  prisma: PrismaClient,
+  workflow: WorkflowWithRecipients,
+  metric: Metric,
+): Promise<
+  | {
+      status: 'triggered'
+      event: Awaited<ReturnType<typeof openEvent>>
+      message: string
+      snapshot: Record<string, unknown>
+    }
+  | { status: 'already_open' }
+  | { status: 'not_matched' }
+> {
+  if (!matchesWorkflow(workflow, metric.value)) {
+    return { status: 'not_matched' }
+  }
+
+  const snapshot = buildSnapshot(workflow, metric)
+
+  try {
+    const event = await openEvent(prisma, workflow.id, snapshot)
+    const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
+
+    fireNotifications(workflow, workflow.recipients, message)
+
+    return { status: 'triggered', event, message, snapshot }
+  } catch (error) {
+    if (error instanceof TRPCError && error.code === 'CONFLICT') {
+      return { status: 'already_open' }
+    }
+
+    throw error
+  }
 }
 
 export const workflowRouter = router({
@@ -139,38 +309,46 @@ export const workflowRouter = router({
       })
     }),
 
-  trigger: publicProcedure
-    .input(z.object({ id: z.string(), metricValue: z.number().default(0) }))
-    .mutation(async ({ ctx, input }) => {
-      const workflow = await ctx.prisma.workflow.findUnique({
-        where: { id: input.id },
-        include: { recipients: true },
+  trigger: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    const workflow = await ctx.prisma.workflow.findUnique({
+      where: { id: input.id },
+      include: { recipients: true },
+    })
+    if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
+    if (!workflow.active) {
+      throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Workflow is inactive' })
+    }
+
+    const metric = await getMetricOrThrow(ctx.prisma, workflow)
+    const result = await triggerWorkflowWithMetric(ctx.prisma, workflow, metric)
+
+    if (result.status === 'not_matched') {
+      throw new TRPCError({
+        code: 'PRECONDITION_FAILED',
+        message: `Metric "${metric.name}" value ${metric.value} does not satisfy this workflow trigger`,
       })
-      if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
-      if (!workflow.active) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Workflow is inactive' })
-      }
+    }
 
-      const snapshot = buildSnapshot(workflow, input.metricValue)
-      const event = await openEvent(ctx.prisma, workflow.id, snapshot)
-      const message = interpolate(workflow.outputMessage, { ...snapshot, eventId: event.id })
+    if (result.status === 'already_open') {
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'An open event already exists for this workflow',
+      })
+    }
 
-      fireNotifications(workflow.name, workflow.recipients, message)
+    return { event: result.event, message: result.message }
+  }),
 
-      return { event, message }
-    }),
+  preview: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    const workflow = await ctx.prisma.workflow.findUnique({ where: { id: input.id } })
+    if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
 
-  preview: publicProcedure
-    .input(z.object({ id: z.string(), metricValue: z.number().default(0) }))
-    .mutation(async ({ ctx, input }) => {
-      const workflow = await ctx.prisma.workflow.findUnique({ where: { id: input.id } })
-      if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
+    const metric = await getMetricOrThrow(ctx.prisma, workflow)
+    const snapshot = buildSnapshot(workflow, metric)
+    const message = interpolate(workflow.outputMessage, snapshot)
 
-      const snapshot = buildSnapshot(workflow, input.metricValue)
-      const message = interpolate(workflow.outputMessage, snapshot)
-
-      return { message, snapshot }
-    }),
+    return { message, snapshot }
+  }),
 
   delete: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
     return ctx.prisma.workflow.delete({ where: { id: input.id } })

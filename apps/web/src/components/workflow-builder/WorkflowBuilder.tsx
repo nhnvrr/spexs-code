@@ -24,7 +24,24 @@ import { TriggerNode } from './nodes/TriggerNode'
 import { MessageNode } from './nodes/MessageNode'
 import { RecipientNode } from './nodes/RecipientNode'
 import { serializeCanvas } from './utils/serialization'
-import type { TriggerNodeData, MessageNodeData, RecipientNodeData } from './utils/serialization'
+import type {
+  TriggerNodeData,
+  MessageNodeData,
+  RecipientNodeData,
+  MetricOption,
+} from './utils/serialization'
+
+const EMPTY_METRICS: Array<{ name: string }> = []
+
+function sameMetricOptions(left: MetricOption[] | undefined, right: MetricOption[]): boolean {
+  if (!left) return right.length === 0
+  if (left.length !== right.length) return false
+
+  return left.every((option, index) => {
+    const next = right[index]
+    return next !== undefined && option.value === next.value && option.label === next.label
+  })
+}
 
 const nodeTypes = {
   triggerNode: TriggerNode,
@@ -190,6 +207,8 @@ export function WorkflowBuilder(props: Props) {
   const router = useRouter()
   const isEdit = props.mode === 'edit'
   const initial = isEdit ? (props as EditWorkflowBuilderProps).initialWorkflow : undefined
+  const { data: metricsData, isLoading: metricsLoading } = trpc.metric.list.useQuery()
+  const metrics = metricsData ?? EMPTY_METRICS
 
   const [direction, setDirection] = useState<FlowDirection>(getDirection)
 
@@ -220,6 +239,48 @@ export function WorkflowBuilder(props: Props) {
   })
 
   const isPending = createMutation.isPending || updateMutation.isPending
+  const metricOptions = useMemo<MetricOption[]>(
+    () =>
+      [...metrics]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((metric) => ({ value: metric.name, label: metric.name })),
+    [metrics],
+  )
+  const metricPlaceholder = metricsLoading
+    ? 'Loading metrics…'
+    : metricOptions.length === 0
+      ? 'No metrics available'
+      : 'Select a metric…'
+
+  useEffect(() => {
+    setNodes((prev) => {
+      let changed = false
+
+      const next = prev.map((node) => {
+        if (node.type !== 'triggerNode') return node
+
+        const data = node.data as TriggerNodeData
+        if (
+          sameMetricOptions(data.metricOptions, metricOptions) &&
+          data.metricPlaceholder === metricPlaceholder
+        ) {
+          return node
+        }
+
+        changed = true
+        return {
+          ...node,
+          data: {
+            ...data,
+            metricOptions,
+            metricPlaceholder,
+          },
+        }
+      })
+
+      return changed ? next : prev
+    })
+  }, [metricOptions, metricPlaceholder, setNodes])
 
   // Handle node data updates via custom events from node components
   useEffect(() => {
@@ -348,14 +409,19 @@ export function WorkflowBuilder(props: Props) {
           <button
             onClick={() => router.push('/')}
             style={{
-              backgroundColor: 'transparent',
-              border: '1px solid #b8b0a8',
-              color: '#1c1714',
-              opacity: 0.6,
-              borderRadius: '0.375rem',
-              padding: '0.4rem 0.75rem',
-              fontSize: '0.85rem',
+              height: '34px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#f3eee8',
+              border: '1px solid #d4c7b8',
+              color: '#4f4339',
+              borderRadius: '0.45rem',
+              padding: '0 0.8rem',
+              fontSize: '0.8rem',
+              fontWeight: 700,
               cursor: 'pointer',
+              whiteSpace: 'nowrap',
             }}
           >
             Cancel
