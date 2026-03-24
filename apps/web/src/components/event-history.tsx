@@ -149,7 +149,7 @@ export function EventHistory() {
 
   return (
     <main style={{ padding: '2rem 1.25rem' }}>
-      <div style={{ maxWidth: '78rem', margin: '0 auto' }}>
+      <div style={{ maxWidth: '84rem', margin: '0 auto' }}>
         {/* Filters */}
         <div
           style={{
@@ -201,12 +201,12 @@ export function EventHistory() {
           >
             <thead>
               <tr>
-                <HeaderCell width="24%">Workflow</HeaderCell>
-                <HeaderCell width="28%">Trigger values</HeaderCell>
-                <HeaderCell width="10%">Status</HeaderCell>
-                <HeaderCell width="14%">Triggered</HeaderCell>
-                <HeaderCell width="14%">Resolved</HeaderCell>
-                <HeaderCell width="10%" align="right">
+                <HeaderCell width="20%">Workflow</HeaderCell>
+                <HeaderCell width="23%">Trigger values</HeaderCell>
+                <HeaderCell width="9%">Status</HeaderCell>
+                <HeaderCell width="18%">Triggered</HeaderCell>
+                <HeaderCell width="18%">Resolved</HeaderCell>
+                <HeaderCell width="12%" align="right">
                   Actions
                 </HeaderCell>
               </tr>
@@ -455,6 +455,7 @@ function DateValue({ value }: { value: string }) {
         color: '#1c1714',
         opacity: 0.75,
         lineHeight: 1.35,
+        whiteSpace: 'nowrap',
       }}
     >
       {value}
