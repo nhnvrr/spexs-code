@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   workflowList: vi.fn(),
   eventList: vi.fn(),
   resolveMutation: vi.fn(),
+  snoozeMutation: vi.fn(),
+  getByIdQuery: vi.fn(),
   useUtils: vi.fn(),
   invalidate: vi.fn(),
   mutate: vi.fn(),
@@ -24,6 +26,12 @@ vi.mock('@/lib/trpc', () => ({
       },
       resolve: {
         useMutation: mocks.resolveMutation,
+      },
+      snooze: {
+        useMutation: mocks.snoozeMutation,
+      },
+      getById: {
+        useQuery: mocks.getByIdQuery,
       },
     },
     useUtils: mocks.useUtils,
@@ -61,6 +69,8 @@ describe('EventHistory', () => {
             status: 'OPEN',
             triggeredAt: new Date('2026-03-24T10:00:00.000Z'),
             resolvedAt: null,
+            snoozedUntil: null,
+            _count: { comments: 0 },
             triggerSnapshot: JSON.stringify({
               workflowName: 'High CPU Alert',
               metricName: 'cpu_usage',
@@ -75,6 +85,8 @@ describe('EventHistory', () => {
             status: 'RESOLVED',
             triggeredAt: new Date('2026-03-24T09:00:00.000Z'),
             resolvedAt: new Date('2026-03-24T09:30:00.000Z'),
+            snoozedUntil: null,
+            _count: { comments: 0 },
             triggerSnapshot: JSON.stringify({
               workflowName: 'Revenue Anomaly',
               metricName: 'daily_revenue',
@@ -96,6 +108,14 @@ describe('EventHistory', () => {
       variables: undefined,
       mutate: mocks.mutate,
     })
+    mocks.snoozeMutation.mockReturnValue({
+      isPending: false,
+      mutate: vi.fn(),
+    })
+    mocks.getByIdQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    })
     mocks.useUtils.mockReturnValue({
       event: {
         list: {
@@ -111,9 +131,9 @@ describe('EventHistory', () => {
     expect(screen.getByText('High CPU Alert')).toBeInTheDocument()
     expect(screen.getByText('Revenue Anomaly')).toBeInTheDocument()
     expect(screen.getByText('Trigger values')).toBeInTheDocument()
-    expect(screen.getByText('Trigger value 95')).toBeInTheDocument()
+    expect(screen.getByText('95')).toBeInTheDocument()
     expect(screen.getByText('(> 90)')).toBeInTheDocument()
-    expect(screen.getByText('Trigger value 140')).toBeInTheDocument()
+    expect(screen.getByText('140')).toBeInTheDocument()
     expect(screen.getByText('(40% 100)')).toBeInTheDocument()
   })
 })
