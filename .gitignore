@@ -8,4 +8,4 @@ dist
 packages/db/.env
 coverage
 generated
-docs/
+docs/q
