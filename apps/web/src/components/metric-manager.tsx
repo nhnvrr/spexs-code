@@ -93,14 +93,7 @@ export function MetricManager() {
             padding: '1rem',
           }}
         >
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(220px, 1.4fr) minmax(160px, 0.8fr) auto',
-              gap: '0.75rem',
-              alignItems: 'end',
-            }}
-          >
+          <div className="metrics-form-grid">
             <div>
               <label
                 htmlFor="metric-name"
@@ -198,8 +191,8 @@ export function MetricManager() {
               No metrics yet. Create one above to start wiring workflows.
             </p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
+            <div className="metrics-table-wrapper">
+              <table className="metrics-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#e7e0d8' }}>
                     <HeaderCell>Name</HeaderCell>
