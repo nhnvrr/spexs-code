@@ -108,7 +108,14 @@ interface SelectProps {
   placeholder?: string
 }
 
-export function Select({ value, onValueChange, options, accent = '#c07800', id, placeholder }: SelectProps) {
+export function Select({
+  value,
+  onValueChange,
+  options,
+  accent = '#c07800',
+  id,
+  placeholder,
+}: SelectProps) {
   const current = options.find((o) => o.value === value)
 
   return (
@@ -127,7 +134,9 @@ export function Select({ value, onValueChange, options, accent = '#c07800', id, 
         onFocus={(e) => (e.currentTarget.style.borderColor = accent)}
         onBlur={(e) => (e.currentTarget.style.borderColor = '#b8b0a8')}
       >
-        <RadixSelect.Value placeholder={placeholder ?? '…'}>{current?.label ?? (value || undefined)}</RadixSelect.Value>
+        <RadixSelect.Value placeholder={placeholder ?? '…'}>
+          {current?.label ?? (value || undefined)}
+        </RadixSelect.Value>
         <RadixSelect.Icon style={{ color: accent, fontSize: '0.75rem', flexShrink: 0 }}>
           ▾
         </RadixSelect.Icon>
@@ -160,7 +169,13 @@ interface CheckboxProps {
 export function Checkbox({ id, checked, onCheckedChange, label }: CheckboxProps) {
   return (
     <label
-      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', userSelect: 'none' }}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.5rem',
+        cursor: 'pointer',
+        userSelect: 'none',
+      }}
     >
       <RadixCheckbox.Root
         id={id}
@@ -182,7 +197,13 @@ export function Checkbox({ id, checked, onCheckedChange, label }: CheckboxProps)
       >
         <RadixCheckbox.Indicator>
           <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-            <path d="M1 4L3.5 6.5L9 1" stroke="#1c1714" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M1 4L3.5 6.5L9 1"
+              stroke="#1c1714"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </RadixCheckbox.Indicator>
       </RadixCheckbox.Root>

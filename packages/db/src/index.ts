@@ -1,16 +1,16 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@prisma/client'
 
-export { PrismaClient };
-export type { Workflow, Recipient, WorkflowEvent } from "@prisma/client";
-export { TriggerType, Operator, RecipientChannel, EventStatus } from "@prisma/client";
+export { PrismaClient }
+export type { Workflow, Recipient, WorkflowEvent } from '@prisma/client'
+export { TriggerType, Operator, RecipientChannel, EventStatus } from '@prisma/client'
 
-let prisma: PrismaClient | undefined;
+let prisma: PrismaClient | undefined
 
 export function getPrismaClient(): PrismaClient {
   if (!prisma) {
-    prisma = new PrismaClient();
+    prisma = new PrismaClient()
   }
-  return prisma;
+  return prisma
 }
 
-export default getPrismaClient;
+export default getPrismaClient

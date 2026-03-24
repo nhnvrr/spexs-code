@@ -22,9 +22,7 @@ export class TrpcController {
 
     // Rebuild fetch-compatible Request from Express request
     const body =
-      req.method !== 'GET' && req.method !== 'HEAD'
-        ? JSON.stringify(req.body)
-        : undefined
+      req.method !== 'GET' && req.method !== 'HEAD' ? JSON.stringify(req.body) : undefined
 
     const fetchReq = new Request(url.toString(), {
       method: req.method,

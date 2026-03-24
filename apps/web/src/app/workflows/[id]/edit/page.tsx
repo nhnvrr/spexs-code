@@ -34,7 +34,10 @@ export default async function EditWorkflowPage({ params }: Props) {
         baseValue: workflow.baseValue,
         deviationPercent: workflow.deviationPercent,
         outputMessage: workflow.outputMessage,
-        recipients: workflow.recipients.map((r: { channel: string; target: string }) => ({ channel: r.channel, target: r.target })),
+        recipients: workflow.recipients.map((r: { channel: string; target: string }) => ({
+          channel: r.channel,
+          target: r.target,
+        })),
       }}
     />
   )

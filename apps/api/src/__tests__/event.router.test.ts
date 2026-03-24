@@ -62,9 +62,10 @@ describe('eventRouter', () => {
 
   describe('getById', () => {
     it('returns event with workflow', async () => {
-      vi.mocked(ctx.prisma.workflowEvent.findUnique).mockResolvedValue(
-        { ...mockEvent, workflow: mockWorkflow } as never,
-      )
+      vi.mocked(ctx.prisma.workflowEvent.findUnique).mockResolvedValue({
+        ...mockEvent,
+        workflow: mockWorkflow,
+      } as never)
       const caller = createCaller(ctx)
       const result = await caller.event.getById({ id: 'e1' })
       expect(result.id).toBe('e1')
@@ -109,7 +110,9 @@ describe('eventRouter', () => {
         resolvedAt: new Date(),
       } as never)
       const caller = createCaller(ctx)
-      await expect(caller.event.resolve({ id: 'e1' })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      await expect(caller.event.resolve({ id: 'e1' })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      })
     })
   })
 })
