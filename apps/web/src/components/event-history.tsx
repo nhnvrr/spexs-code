@@ -178,7 +178,7 @@ export function EventHistory() {
             alignItems: 'center',
           }}
         >
-          <div style={{ width: '200px' }}>
+          <div className="event-filter-workflow">
             <Select
               value={workflowId}
               onValueChange={(v) => handleFilterChange(v, status)}
@@ -186,7 +186,7 @@ export function EventHistory() {
               accent="#c07800"
             />
           </div>
-          <div style={{ width: '150px' }}>
+          <div className="event-filter-status">
             <Select
               value={status}
               onValueChange={(v) => handleFilterChange(workflowId, v as StatusFilter)}
