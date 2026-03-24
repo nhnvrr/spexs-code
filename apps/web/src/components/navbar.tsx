@@ -44,11 +44,11 @@ export function Navbar() {
         <NavLink href="/" active={isWorkflows}>
           Workflows
         </NavLink>
-        <NavLink href="/metrics" active={isMetrics}>
-          Metrics
-        </NavLink>
         <NavLink href="/history" active={isHistory}>
           History
+        </NavLink>
+        <NavLink href="/metrics" active={isMetrics}>
+          Metrics
         </NavLink>
       </div>
 
