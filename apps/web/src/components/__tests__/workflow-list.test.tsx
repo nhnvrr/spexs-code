@@ -5,34 +5,43 @@ import { WorkflowList } from '../workflow-list'
 const mockWorkflows = [
   {
     id: '1',
-    name: 'Onboarding Flow',
-    description: 'New user onboarding',
-    status: 'ACTIVE' as const,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    name: 'High CPU Alert',
+    active: true,
+    triggerType: 'threshold' as const,
+    recipientCount: 2,
   },
   {
     id: '2',
-    name: 'Draft Flow',
-    description: null,
-    status: 'DRAFT' as const,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    name: 'Revenue Anomaly',
+    active: false,
+    triggerType: 'variance' as const,
+    recipientCount: 1,
   },
 ]
 
 describe('WorkflowList', () => {
   it('renders a list of workflows', () => {
     render(<WorkflowList workflows={mockWorkflows} />)
-    expect(screen.getByText('Onboarding Flow')).toBeInTheDocument()
-    expect(screen.getByText('New user onboarding')).toBeInTheDocument()
-    expect(screen.getByText('Draft Flow')).toBeInTheDocument()
+    expect(screen.getByText('High CPU Alert')).toBeInTheDocument()
+    expect(screen.getByText('Revenue Anomaly')).toBeInTheDocument()
   })
 
-  it('shows the status badge', () => {
+  it('shows trigger type badges', () => {
     render(<WorkflowList workflows={mockWorkflows} />)
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument()
-    expect(screen.getByText('DRAFT')).toBeInTheDocument()
+    expect(screen.getByText('threshold')).toBeInTheDocument()
+    expect(screen.getByText('variance')).toBeInTheDocument()
+  })
+
+  it('shows active/inactive badges', () => {
+    render(<WorkflowList workflows={mockWorkflows} />)
+    expect(screen.getByText('active')).toBeInTheDocument()
+    expect(screen.getByText('inactive')).toBeInTheDocument()
+  })
+
+  it('shows recipient counts', () => {
+    render(<WorkflowList workflows={mockWorkflows} />)
+    expect(screen.getByText('2 recipients')).toBeInTheDocument()
+    expect(screen.getByText('1 recipient')).toBeInTheDocument()
   })
 
   it('shows empty state when no workflows', () => {

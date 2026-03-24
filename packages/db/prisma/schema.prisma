@@ -8,17 +8,44 @@ datasource db {
 }
 
 model Workflow {
-  id          String         @id @default(cuid())
-  name        String
-  description String?
-  status      WorkflowStatus @default(DRAFT)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id               String           @id @default(cuid())
+  name             String
+  active           Boolean          @default(true)
+  triggerType      TriggerType
+  metricName       String?
+  operator         Operator?
+  thresholdValue   Float?
+  baseValue        Float?
+  deviationPercent Float?
+  outputMessage    String
+  recipients       Recipient[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 }
 
-enum WorkflowStatus {
-  DRAFT
-  ACTIVE
-  INACTIVE
-  ARCHIVED
+model Recipient {
+  id         String           @id @default(cuid())
+  workflowId String
+  channel    RecipientChannel
+  target     String
+  workflow   Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+enum TriggerType {
+  threshold
+  variance
+}
+
+enum Operator {
+  gt
+  lt
+  gte
+  lte
+  eq
+  neq
+}
+
+enum RecipientChannel {
+  in_app
+  email
 }
