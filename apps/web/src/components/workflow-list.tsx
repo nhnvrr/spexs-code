@@ -38,7 +38,7 @@ export function WorkflowList({
 }: WorkflowListProps) {
   if (workflows.length === 0) {
     return (
-      <p style={{ color: '#fffbf5', opacity: 0.5, textAlign: 'center', padding: '2rem 0' }}>
+      <p style={{ color: '#1c1714', opacity: 0.5, textAlign: 'center', padding: '2rem 0' }}>
         No workflows found.
       </p>
     )
@@ -56,7 +56,7 @@ export function WorkflowList({
           <li
             key={workflow.id}
             style={{
-              backgroundColor: '#313f48',
+              backgroundColor: '#e2dcd6',
               borderRadius: '0.5rem',
               padding: '1rem 1.25rem',
               opacity: isToggling ? 0.6 : 1,
@@ -67,14 +67,14 @@ export function WorkflowList({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
               {/* Left: name + type + recipients */}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontWeight: 600, color: '#fffbf5', margin: 0 }}>{workflow.name}</p>
+                <p style={{ fontWeight: 600, color: '#1c1714', margin: 0 }}>{workflow.name}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.3rem' }}>
                   <Badge
                     label={workflow.triggerType}
-                    color={workflow.triggerType === 'threshold' ? '#f8c26a' : '#c27f55'}
-                    bg={workflow.triggerType === 'threshold' ? 'rgba(248,194,106,0.12)' : 'rgba(194,127,85,0.12)'}
+                    color={workflow.triggerType === 'threshold' ? '#c07800' : '#c27f55'}
+                    bg={workflow.triggerType === 'threshold' ? 'rgba(192,120,0,0.12)' : 'rgba(194,127,85,0.12)'}
                   />
-                  <span style={{ fontSize: '0.78rem', color: '#fffbf5', opacity: 0.4 }}>
+                  <span style={{ fontSize: '0.78rem', color: '#1c1714', opacity: 0.4 }}>
                     {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -92,9 +92,9 @@ export function WorkflowList({
                   title="Preview message"
                   style={{
                     fontSize: '0.8rem',
-                    color: '#fffbf5',
+                    color: '#1c1714',
                     background: 'none',
-                    border: '1px solid rgba(255,251,245,0.2)',
+                    border: '1px solid rgba(28,23,20,0.25)',
                     borderRadius: '0.25rem',
                     padding: '0.25rem 0.6rem',
                     cursor: 'pointer',
@@ -110,9 +110,9 @@ export function WorkflowList({
                   style={{
                     fontSize: '0.8rem',
                     fontWeight: 600,
-                    color: workflow.active ? '#101922' : '#fffbf5',
+                    color: workflow.active ? '#f8f6f3' : '#1c1714',
                     backgroundColor: workflow.active ? '#5fa77b' : 'transparent',
-                    border: workflow.active ? 'none' : '1px solid rgba(255,251,245,0.2)',
+                    border: workflow.active ? 'none' : '1px solid rgba(28,23,20,0.25)',
                     borderRadius: '0.25rem',
                     padding: '0.25rem 0.75rem',
                     cursor: workflow.active && !isTriggering ? 'pointer' : 'not-allowed',
@@ -126,10 +126,10 @@ export function WorkflowList({
                   href={`/workflows/${workflow.id}/edit`}
                   style={{
                     fontSize: '0.8rem',
-                    color: '#f8c26a',
+                    color: '#c27f55',
                     textDecoration: 'none',
                     padding: '0.25rem 0.6rem',
-                    border: '1px solid #f8c26a',
+                    border: '1px solid #c27f55',
                     borderRadius: '0.25rem',
                   }}
                 >
@@ -146,7 +146,7 @@ export function WorkflowList({
                   fontSize: '0.78rem',
                   color: feedback.ok ? '#5fa77b' : '#e07070',
                   padding: '0.3rem 0.6rem',
-                  backgroundColor: feedback.ok ? 'rgba(95,167,123,0.1)' : 'rgba(224,112,112,0.1)',
+                  backgroundColor: feedback.ok ? 'rgba(95,167,123,0.12)' : 'rgba(224,112,112,0.12)',
                   borderRadius: '0.25rem',
                   borderLeft: `3px solid ${feedback.ok ? '#5fa77b' : '#e07070'}`,
                 }}
@@ -161,11 +161,11 @@ export function WorkflowList({
                 style={{
                   marginTop: '0.6rem',
                   fontSize: '0.82rem',
-                  color: '#fffbf5',
+                  color: '#1c1714',
                   padding: '0.5rem 0.75rem',
-                  backgroundColor: 'rgba(255,251,245,0.05)',
+                  backgroundColor: 'rgba(28,23,20,0.05)',
                   borderRadius: '0.25rem',
-                  borderLeft: '3px solid rgba(248,194,106,0.5)',
+                  borderLeft: '3px solid rgba(248,194,106,0.6)',
                   fontStyle: 'italic',
                   opacity: 0.85,
                 }}
@@ -199,7 +199,7 @@ function Badge({ label, color, bg }: { label: string; color: string; bg: string 
 }
 
 function Toggle({ active, loading, onToggle }: { active: boolean; loading: boolean; onToggle: () => void }) {
-  const color = active ? '#5fa77b' : '#4a5a66'
+  const color = active ? '#5fa77b' : '#b8b0a8'
   const knobPos = active ? '18px' : '2px'
 
   return (
@@ -238,13 +238,13 @@ function Toggle({ active, loading, onToggle }: { active: boolean; loading: boole
             width: '18px',
             height: '18px',
             borderRadius: '50%',
-            backgroundColor: '#fffbf5',
+            backgroundColor: '#f8f6f3',
             transition: 'left 0.2s',
             opacity: loading ? 0.5 : 1,
           }}
         />
       </span>
-      <span style={{ fontSize: '0.78rem', color: active ? '#5fa77b' : '#fffbf5', opacity: active ? 1 : 0.4, minWidth: '44px' }}>
+      <span style={{ fontSize: '0.78rem', color: active ? '#5fa77b' : '#1c1714', opacity: active ? 1 : 0.4, minWidth: '44px' }}>
         {loading ? '…' : active ? 'active' : 'inactive'}
       </span>
     </button>

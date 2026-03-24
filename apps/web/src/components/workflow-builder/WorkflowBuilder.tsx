@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { FlowDirectionContext, type FlowDirection } from './FlowDirectionContext'
 import {
   ReactFlow,
   addEdge,
@@ -30,12 +32,46 @@ const nodeTypes = {
   recipientNode: RecipientNode,
 }
 
-function makeDefaultNodes(): Node[] {
+// Node widths/heights (approximate) used for layout calculations
+const NODE_W = { trigger: 280, message: 600, recipient: 280 }
+const H_GAP = 140  // horizontal gap between nodes
+const V_GAP = 100 // vertical gap between nodes
+const NODE_H = { trigger: 320, message: 260, recipient: 160 }
+
+function nodePositions(dir: FlowDirection, recipientCount = 1) {
+  if (dir === 'horizontal') {
+    const msgX = NODE_W.trigger + H_GAP
+    const recX = msgX + NODE_W.message + H_GAP
+    const recSpacing = NODE_H.recipient + 40
+    return {
+      trigger: { x: 0, y: 0 },
+      message: { x: msgX, y: 0 },
+      recipients: Array.from({ length: recipientCount }, (_, i) => ({
+        x: recX,
+        y: i * recSpacing,
+      })),
+    }
+  }
+  // vertical
+  const msgY = NODE_H.trigger + V_GAP
+  const recSpacing = NODE_H.recipient + 40
+  return {
+    trigger: { x: 60, y: 0 },
+    message: { x: 60, y: msgY },
+    recipients: Array.from({ length: recipientCount }, (_, i) => ({
+      x: 60,
+      y: msgY + NODE_H.message + V_GAP + i * recSpacing,
+    })),
+  }
+}
+
+function makeDefaultNodes(dir: FlowDirection = 'horizontal'): Node[] {
+  const pos = nodePositions(dir)
   return [
     {
       id: 'trigger-1',
       type: 'triggerNode',
-      position: { x: 80, y: 40 },
+      position: pos.trigger,
       data: {
         triggerType: 'threshold',
         metricName: '',
@@ -48,13 +84,13 @@ function makeDefaultNodes(): Node[] {
     {
       id: 'message-1',
       type: 'messageNode',
-      position: { x: 80, y: 360 },
-      data: { outputMessage: '' } satisfies MessageNodeData,
+      position: pos.message,
+      data: { outputMessage: '', triggerType: 'threshold' } satisfies MessageNodeData,
     },
     {
       id: 'recipient-1',
       type: 'recipientNode',
-      position: { x: 80, y: 620 },
+      position: pos.recipients[0],
       data: { channel: 'email', target: '' } satisfies RecipientNodeData,
     },
   ]
@@ -91,7 +127,8 @@ interface EditWorkflowBuilderProps {
 
 type Props = WorkflowBuilderProps | EditWorkflowBuilderProps
 
-function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow']): Node[] {
+function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow'], dir: FlowDirection = 'horizontal'): Node[] {
+  const pos = nodePositions(dir, w.recipients.length)
   const triggerData: TriggerNodeData = {
     triggerType: w.triggerType as 'threshold' | 'variance',
     metricName: w.metricName ?? '',
@@ -102,12 +139,12 @@ function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow']): 
   }
 
   const nodes: Node[] = [
-    { id: 'trigger-1', type: 'triggerNode', position: { x: 80, y: 40 }, data: triggerData },
+    { id: 'trigger-1', type: 'triggerNode', position: pos.trigger, data: triggerData },
     {
       id: 'message-1',
       type: 'messageNode',
-      position: { x: 80, y: 360 },
-      data: { outputMessage: w.outputMessage } satisfies MessageNodeData,
+      position: pos.message,
+      data: { outputMessage: w.outputMessage, triggerType: w.triggerType as 'threshold' | 'variance' } satisfies MessageNodeData,
     },
   ]
 
@@ -115,7 +152,7 @@ function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow']): 
     nodes.push({
       id: `recipient-${i + 1}`,
       type: 'recipientNode',
-      position: { x: 80, y: 620 + i * 200 },
+      position: pos.recipients[i] ?? pos.recipients[0],
       data: { channel: r.channel as 'email' | 'in_app', target: r.target } satisfies RecipientNodeData,
     })
   })
@@ -137,17 +174,29 @@ function initEdgesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow']): 
   return edges
 }
 
+function getDirection(): FlowDirection {
+  if (typeof window === 'undefined') return 'horizontal'
+  return window.innerWidth < 640 ? 'vertical' : 'horizontal'
+}
+
 export function WorkflowBuilder(props: Props) {
   const router = useRouter()
   const isEdit = props.mode === 'edit'
   const initial = isEdit ? (props as EditWorkflowBuilderProps).initialWorkflow : undefined
 
+  const [direction, setDirection] = useState<FlowDirection>(getDirection)
+
+  useEffect(() => {
+    const handler = () => setDirection(getDirection())
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
+
   const [name, setName] = useState(initial?.name ?? '')
   const [active, setActive] = useState(initial?.active ?? true)
-  const [error, setError] = useState<string | null>(null)
 
   const [nodes, setNodes, onNodesChange] = useNodesState(
-    isEdit && initial ? initNodesFromWorkflow(initial) : makeDefaultNodes()
+    isEdit && initial ? initNodesFromWorkflow(initial, direction) : makeDefaultNodes(direction)
   )
   const [edges, setEdges, onEdgesChange] = useEdgesState(
     isEdit && initial ? initEdgesFromWorkflow(initial) : makeDefaultEdges()
@@ -155,12 +204,12 @@ export function WorkflowBuilder(props: Props) {
 
   const createMutation = trpc.workflow.create.useMutation({
     onSuccess: () => router.push('/'),
-    onError: (e) => setError(e.message),
+    onError: (e) => toast.error(e.message),
   })
 
   const updateMutation = trpc.workflow.update.useMutation({
     onSuccess: () => router.push('/'),
-    onError: (e) => setError(e.message),
+    onError: (e) => toast.error(e.message),
   })
 
   const isPending = createMutation.isPending || updateMutation.isPending
@@ -170,7 +219,14 @@ export function WorkflowBuilder(props: Props) {
     function onNodeUpdate(e: Event) {
       const { id, patch } = (e as CustomEvent).detail as { id: string; patch: Record<string, unknown> }
       setNodes((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n))
+        prev.map((n) => {
+          if (n.id === id) return { ...n, data: { ...n.data, ...patch } }
+          // Keep message node in sync with trigger type
+          if (n.type === 'messageNode' && patch.triggerType) {
+            return { ...n, data: { ...n.data, triggerType: patch.triggerType } }
+          }
+          return n
+        })
       )
     }
     function onNodeRemove(e: Event) {
@@ -195,13 +251,14 @@ export function WorkflowBuilder(props: Props) {
     const recipientIds = nodes.filter((n) => n.type === 'recipientNode').map((n) => n.id)
     const nextIndex = recipientIds.length + 1
     const id = `recipient-${nextIndex}`
-    const yOffset = 620 + (nextIndex - 1) * 200
+    const pos = nodePositions(direction, nextIndex)
+    const newPos = pos.recipients[nextIndex - 1]
     setNodes((prev) => [
       ...prev,
       {
         id,
         type: 'recipientNode',
-        position: { x: 80, y: yOffset },
+        position: newPos,
         data: { channel: 'email', target: '' } satisfies RecipientNodeData,
       },
     ])
@@ -212,17 +269,15 @@ export function WorkflowBuilder(props: Props) {
   }
 
   const handleSave = () => {
-    setError(null)
     const payload = serializeCanvas(name, active, nodes)
     if (!payload) {
-      setError('Canvas is missing trigger or message node.')
+      toast.error('Canvas is missing trigger or message node.')
       return
     }
 
     const parsed = CreateWorkflowSchema.safeParse(payload)
     if (!parsed.success) {
-      const msgs = parsed.error.errors.map((e) => e.message).join(', ')
-      setError(msgs)
+      parsed.error.errors.forEach((e) => toast.error(e.message))
       return
     }
 
@@ -236,12 +291,13 @@ export function WorkflowBuilder(props: Props) {
   const memoizedNodeTypes = useMemo(() => nodeTypes, [])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#101922' }}>
+    <FlowDirectionContext.Provider value={direction}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#f8f6f3' }}>
       {/* Toolbar */}
       <div
         style={{
-          backgroundColor: '#1c2a35',
-          borderBottom: '1px solid #313f48',
+          backgroundColor: '#edeae5',
+          borderBottom: '1px solid #d6d0ca',
           padding: '0.75rem 1.5rem',
           display: 'flex',
           alignItems: 'center',
@@ -279,16 +335,12 @@ export function WorkflowBuilder(props: Props) {
 
         <div style={{ flex: 1 }} />
 
-        {error && (
-          <span style={{ color: '#d36c62', fontSize: '0.85rem', maxWidth: '300px' }}>{error}</span>
-        )}
-
         <button
           onClick={() => router.push('/')}
           style={{
             backgroundColor: 'transparent',
-            border: '1px solid #4a5a66',
-            color: '#fffbf5',
+            border: '1px solid #b8b0a8',
+            color: '#1c1714',
             opacity: 0.6,
             borderRadius: '0.375rem',
             padding: '0.4rem 0.75rem',
@@ -303,9 +355,9 @@ export function WorkflowBuilder(props: Props) {
           onClick={handleSave}
           disabled={isPending}
           style={{
-            backgroundColor: '#f8c26a',
+            backgroundColor: '#c07800',
             border: 'none',
-            color: '#101922',
+            color: '#1c1714',
             fontWeight: 700,
             borderRadius: '0.375rem',
             padding: '0.4rem 1rem',
@@ -328,12 +380,14 @@ export function WorkflowBuilder(props: Props) {
           onConnect={onConnect}
           nodeTypes={memoizedNodeTypes}
           fitView
-          colorMode="dark"
+          fitViewOptions={{ padding: 0.35 }}
+          colorMode="light"
         >
-          <Background color="#1c2a35" variant={BackgroundVariant.Dots} gap={20} size={1.5} />
+          <Background color="#d6d0ca" variant={BackgroundVariant.Dots} gap={20} size={1.5} />
           <Controls />
         </ReactFlow>
       </div>
     </div>
+    </FlowDirectionContext.Provider>
   )
 }

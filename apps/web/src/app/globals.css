@@ -1,50 +1,50 @@
 @import "tailwindcss";
 
-/* ── React Flow dark theme override ── */
-.react-flow.dark {
-  --xy-background-color-default: #101922;
-  --xy-background-pattern-dots-color-default: #1c2a35;
-  --xy-background-pattern-lines-color-default: #1c2a35;
+/* ── React Flow light theme override ── */
+.react-flow.light {
+  --xy-background-color-default: #f8f6f3;
+  --xy-background-pattern-dots-color-default: #d6d0ca;
+  --xy-background-pattern-lines-color-default: #d6d0ca;
 
-  --xy-controls-button-background-color-default: #313f48;
-  --xy-controls-button-background-color-hover-default: #3d4f5c;
-  --xy-controls-button-color-default: #fffbf5;
-  --xy-controls-button-color-hover-default: #f8c26a;
-  --xy-controls-button-border-color-default: #4a5a66;
-  --xy-controls-box-shadow-default: 0 0 0 1px #4a5a66;
+  --xy-controls-button-background-color-default: #e2dcd6;
+  --xy-controls-button-background-color-hover-default: #d6d0ca;
+  --xy-controls-button-color-default: #1c1714;
+  --xy-controls-button-color-hover-default: #c27f55;
+  --xy-controls-button-border-color-default: #b8b0a8;
+  --xy-controls-box-shadow-default: 0 0 0 1px #b8b0a8;
 
-  --xy-edge-stroke-default: #4a5a66;
-  --xy-edge-stroke-selected-default: #f8c26a;
+  --xy-edge-stroke-default: #b8b0a8;
+  --xy-edge-stroke-selected-default: #c07800;
 
   --xy-attribution-background-color-default: transparent;
 }
 
 /* ── Radix Select portal ── */
 .spexs-select-content {
-  background-color: #1c2a35;
-  border: 1px solid #4a5a66;
+  background-color: #edeae5;
+  border: 1px solid #b8b0a8;
   border-radius: 0.375rem;
   padding: 0.25rem;
   z-index: 9999;
   min-width: var(--radix-select-trigger-width);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .spexs-select-item {
   padding: 0.4rem 0.6rem;
   border-radius: 0.25rem;
   font-size: 0.85rem;
-  color: #fffbf5;
+  color: #1c1714;
   cursor: pointer;
   outline: none;
   user-select: none;
 }
 
 .spexs-select-item[data-highlighted] {
-  background-color: #313f48;
-  color: #f8c26a;
+  background-color: #d6d0ca;
+  color: #c27f55;
 }
 
 .spexs-select-item[data-state="checked"] {
-  color: #f8c26a;
+  color: #c27f55;
 }

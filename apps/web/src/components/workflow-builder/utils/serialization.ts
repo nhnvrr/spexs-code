@@ -12,6 +12,7 @@ export type TriggerNodeData = {
 
 export type MessageNodeData = {
   outputMessage: string
+  triggerType?: 'threshold' | 'variance'
 }
 
 export type RecipientNodeData = {
