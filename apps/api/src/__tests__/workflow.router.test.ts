@@ -68,14 +68,16 @@ describe('workflowRouter', () => {
       const result = await caller.workflow.list()
       expect(result).toEqual([mockWorkflowWithCount])
       expect(ctx.prisma.workflow.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ include: { _count: { select: { recipients: true } } } })
+        expect.objectContaining({ include: { _count: { select: { recipients: true } } } }),
       )
     })
   })
 
   describe('getById', () => {
     it('returns workflow with recipients', async () => {
-      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflowWithRecipients as never)
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(
+        mockWorkflowWithRecipients as never,
+      )
       const caller = createCaller(ctx)
       const result = await caller.workflow.getById({ id: '1' })
       expect(result).toEqual(mockWorkflowWithRecipients)
@@ -84,7 +86,9 @@ describe('workflowRouter', () => {
     it('throws NOT_FOUND if missing', async () => {
       vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(null)
       const caller = createCaller(ctx)
-      await expect(caller.workflow.getById({ id: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+      await expect(caller.workflow.getById({ id: 'x' })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      })
     })
   })
 
@@ -113,7 +117,7 @@ describe('workflowRouter', () => {
             baseValue: null,
             deviationPercent: null,
           }),
-        })
+        }),
       )
     })
 
@@ -151,7 +155,7 @@ describe('workflowRouter', () => {
             baseValue: 10000,
             deviationPercent: 20,
           }),
-        })
+        }),
       )
     })
 
@@ -167,7 +171,7 @@ describe('workflowRouter', () => {
           thresholdValue: 90,
           outputMessage: 'test',
           recipients: [{ channel: 'email', target: 'a@b.com' }],
-        })
+        }),
       ).rejects.toThrow()
     })
   })
@@ -207,7 +211,7 @@ describe('workflowRouter', () => {
           thresholdValue: 90,
           outputMessage: 'test',
           recipients: [{ channel: 'email', target: 'a@b.com' }],
-        })
+        }),
       ).rejects.toMatchObject({ code: 'NOT_FOUND' })
     })
   })
@@ -215,7 +219,10 @@ describe('workflowRouter', () => {
   describe('toggleActive', () => {
     it('flips active from true to false', async () => {
       vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(mockWorkflow as never)
-      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({ ...mockWorkflow, active: false } as never)
+      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({
+        ...mockWorkflow,
+        active: false,
+      } as never)
       const caller = createCaller(ctx)
       const result = await caller.workflow.toggleActive({ id: '1' })
       expect(ctx.prisma.workflow.update).toHaveBeenCalledWith({
@@ -226,8 +233,14 @@ describe('workflowRouter', () => {
     })
 
     it('flips active from false to true', async () => {
-      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue({ ...mockWorkflow, active: false } as never)
-      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({ ...mockWorkflow, active: true } as never)
+      vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue({
+        ...mockWorkflow,
+        active: false,
+      } as never)
+      vi.mocked(ctx.prisma.workflow.update).mockResolvedValue({
+        ...mockWorkflow,
+        active: true,
+      } as never)
       const caller = createCaller(ctx)
       const result = await caller.workflow.toggleActive({ id: '1' })
       expect(ctx.prisma.workflow.update).toHaveBeenCalledWith({
@@ -240,7 +253,9 @@ describe('workflowRouter', () => {
     it('throws NOT_FOUND if workflow missing', async () => {
       vi.mocked(ctx.prisma.workflow.findUnique).mockResolvedValue(null)
       const caller = createCaller(ctx)
-      await expect(caller.workflow.toggleActive({ id: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+      await expect(caller.workflow.toggleActive({ id: 'x' })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      })
     })
   })
 

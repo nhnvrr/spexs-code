@@ -66,7 +66,9 @@ export function TriggerNode({ data, id }: NodeProps) {
       </p>
 
       <div style={{ marginBottom: '0.75rem' }}>
-        <Label accent={accent} htmlFor={`${id}-type`}>Type</Label>
+        <Label accent={accent} htmlFor={`${id}-type`}>
+          Type
+        </Label>
         <Select
           id={`${id}-type`}
           value={d.triggerType}
@@ -77,7 +79,9 @@ export function TriggerNode({ data, id }: NodeProps) {
       </div>
 
       <div style={{ marginBottom: '0.75rem' }}>
-        <Label accent={accent} htmlFor={`${id}-metric`}>Metric name</Label>
+        <Label accent={accent} htmlFor={`${id}-metric`}>
+          Metric name
+        </Label>
         <Select
           id={`${id}-metric`}
           value={d.metricName || ''}
@@ -91,7 +95,9 @@ export function TriggerNode({ data, id }: NodeProps) {
       {d.triggerType === 'threshold' && (
         <>
           <div style={{ marginBottom: '0.75rem' }}>
-            <Label accent={accent} htmlFor={`${id}-op`}>Operator</Label>
+            <Label accent={accent} htmlFor={`${id}-op`}>
+              Operator
+            </Label>
             <Select
               id={`${id}-op`}
               value={d.operator}
@@ -102,7 +108,9 @@ export function TriggerNode({ data, id }: NodeProps) {
           </div>
 
           <div>
-            <Label accent={accent} htmlFor={`${id}-threshold`}>Threshold value</Label>
+            <Label accent={accent} htmlFor={`${id}-threshold`}>
+              Threshold value
+            </Label>
             <TextInput
               id={`${id}-threshold`}
               type="number"
@@ -117,7 +125,9 @@ export function TriggerNode({ data, id }: NodeProps) {
       {d.triggerType === 'variance' && (
         <>
           <div style={{ marginBottom: '0.75rem' }}>
-            <Label accent={accent} htmlFor={`${id}-base`}>Base value</Label>
+            <Label accent={accent} htmlFor={`${id}-base`}>
+              Base value
+            </Label>
             <TextInput
               id={`${id}-base`}
               type="number"
@@ -128,7 +138,9 @@ export function TriggerNode({ data, id }: NodeProps) {
           </div>
 
           <div>
-            <Label accent={accent} htmlFor={`${id}-dev`}>Deviation %</Label>
+            <Label accent={accent} htmlFor={`${id}-dev`}>
+              Deviation %
+            </Label>
             <TextInput
               id={`${id}-dev`}
               type="number"
@@ -142,7 +154,11 @@ export function TriggerNode({ data, id }: NodeProps) {
         </>
       )}
 
-      <Handle type="source" position={direction === 'horizontal' ? Position.Right : Position.Bottom} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle
+        type="source"
+        position={direction === 'horizontal' ? Position.Right : Position.Bottom}
+        style={{ backgroundColor: accent, border: 'none' }}
+      />
     </div>
   )
 }

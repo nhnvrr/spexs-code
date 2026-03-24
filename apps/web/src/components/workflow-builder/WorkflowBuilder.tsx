@@ -34,7 +34,7 @@ const nodeTypes = {
 
 // Node widths/heights (approximate) used for layout calculations
 const NODE_W = { trigger: 280, message: 600, recipient: 280 }
-const H_GAP = 140  // horizontal gap between nodes
+const H_GAP = 140 // horizontal gap between nodes
 const V_GAP = 100 // vertical gap between nodes
 const NODE_H = { trigger: 320, message: 260, recipient: 160 }
 
@@ -127,7 +127,10 @@ interface EditWorkflowBuilderProps {
 
 type Props = WorkflowBuilderProps | EditWorkflowBuilderProps
 
-function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow'], dir: FlowDirection = 'horizontal'): Node[] {
+function initNodesFromWorkflow(
+  w: EditWorkflowBuilderProps['initialWorkflow'],
+  dir: FlowDirection = 'horizontal',
+): Node[] {
   const pos = nodePositions(dir, w.recipients.length)
   const triggerData: TriggerNodeData = {
     triggerType: w.triggerType as 'threshold' | 'variance',
@@ -144,7 +147,10 @@ function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow'], d
       id: 'message-1',
       type: 'messageNode',
       position: pos.message,
-      data: { outputMessage: w.outputMessage, triggerType: w.triggerType as 'threshold' | 'variance' } satisfies MessageNodeData,
+      data: {
+        outputMessage: w.outputMessage,
+        triggerType: w.triggerType as 'threshold' | 'variance',
+      } satisfies MessageNodeData,
     },
   ]
 
@@ -153,7 +159,10 @@ function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow'], d
       id: `recipient-${i + 1}`,
       type: 'recipientNode',
       position: pos.recipients[i] ?? pos.recipients[0],
-      data: { channel: r.channel as 'email' | 'in_app', target: r.target } satisfies RecipientNodeData,
+      data: {
+        channel: r.channel as 'email' | 'in_app',
+        target: r.target,
+      } satisfies RecipientNodeData,
     })
   })
 
@@ -161,9 +170,7 @@ function initNodesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow'], d
 }
 
 function initEdgesFromWorkflow(w: EditWorkflowBuilderProps['initialWorkflow']): Edge[] {
-  const edges: Edge[] = [
-    { id: 'e-trigger-message', source: 'trigger-1', target: 'message-1' },
-  ]
+  const edges: Edge[] = [{ id: 'e-trigger-message', source: 'trigger-1', target: 'message-1' }]
   w.recipients.forEach((_, i) => {
     edges.push({
       id: `e-message-recipient-${i + 1}`,
@@ -196,10 +203,10 @@ export function WorkflowBuilder(props: Props) {
   const [active, setActive] = useState(initial?.active ?? true)
 
   const [nodes, setNodes, onNodesChange] = useNodesState(
-    isEdit && initial ? initNodesFromWorkflow(initial, direction) : makeDefaultNodes(direction)
+    isEdit && initial ? initNodesFromWorkflow(initial, direction) : makeDefaultNodes(direction),
   )
   const [edges, setEdges, onEdgesChange] = useEdgesState(
-    isEdit && initial ? initEdgesFromWorkflow(initial) : makeDefaultEdges()
+    isEdit && initial ? initEdgesFromWorkflow(initial) : makeDefaultEdges(),
   )
 
   const createMutation = trpc.workflow.create.useMutation({
@@ -217,7 +224,10 @@ export function WorkflowBuilder(props: Props) {
   // Handle node data updates via custom events from node components
   useEffect(() => {
     function onNodeUpdate(e: Event) {
-      const { id, patch } = (e as CustomEvent).detail as { id: string; patch: Record<string, unknown> }
+      const { id, patch } = (e as CustomEvent).detail as {
+        id: string
+        patch: Record<string, unknown>
+      }
       setNodes((prev) =>
         prev.map((n) => {
           if (n.id === id) return { ...n, data: { ...n.data, ...patch } }
@@ -226,7 +236,7 @@ export function WorkflowBuilder(props: Props) {
             return { ...n, data: { ...n.data, triggerType: patch.triggerType } }
           }
           return n
-        })
+        }),
       )
     }
     function onNodeRemove(e: Event) {
@@ -244,7 +254,7 @@ export function WorkflowBuilder(props: Props) {
 
   const onConnect = useCallback(
     (connection: Connection) => setEdges((eds) => addEdge(connection, eds)),
-    [setEdges]
+    [setEdges],
   )
 
   const addRecipient = () => {
@@ -262,10 +272,7 @@ export function WorkflowBuilder(props: Props) {
         data: { channel: 'email', target: '' } satisfies RecipientNodeData,
       },
     ])
-    setEdges((prev) => [
-      ...prev,
-      { id: `e-message-${id}`, source: 'message-1', target: id },
-    ])
+    setEdges((prev) => [...prev, { id: `e-message-${id}`, source: 'message-1', target: id }])
   }
 
   const handleSave = () => {
@@ -292,102 +299,105 @@ export function WorkflowBuilder(props: Props) {
 
   return (
     <FlowDirectionContext.Provider value={direction}>
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#f8f6f3' }}>
-      {/* Toolbar */}
       <div
         style={{
-          backgroundColor: '#edeae5',
-          borderBottom: '1px solid #d6d0ca',
-          padding: '0.75rem 1.5rem',
           display: 'flex',
-          alignItems: 'center',
-          gap: '1rem',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
+          height: '100vh',
+          backgroundColor: '#f8f6f3',
         }}
       >
-        <TextInput
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Workflow name"
-          style={{ flex: 1, minWidth: '200px', maxWidth: '320px', fontSize: '0.95rem' }}
-        />
-
-        <Checkbox
-          checked={active}
-          onCheckedChange={setActive}
-          label="Active"
-        />
-
-        <button
-          onClick={addRecipient}
+        {/* Toolbar */}
+        <div
           style={{
-            backgroundColor: 'transparent',
-            border: '1px solid #5fa77b',
-            color: '#5fa77b',
-            borderRadius: '0.375rem',
-            padding: '0.4rem 0.75rem',
-            fontSize: '0.85rem',
-            cursor: 'pointer',
+            backgroundColor: '#edeae5',
+            borderBottom: '1px solid #d6d0ca',
+            padding: '0.75rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            flexWrap: 'wrap',
           }}
         >
-          + Add recipient
-        </button>
+          <TextInput
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Workflow name"
+            style={{ flex: 1, minWidth: '200px', maxWidth: '320px', fontSize: '0.95rem' }}
+          />
 
-        <div style={{ flex: 1 }} />
+          <Checkbox checked={active} onCheckedChange={setActive} label="Active" />
 
-        <button
-          onClick={() => router.push('/')}
-          style={{
-            backgroundColor: 'transparent',
-            border: '1px solid #b8b0a8',
-            color: '#1c1714',
-            opacity: 0.6,
-            borderRadius: '0.375rem',
-            padding: '0.4rem 0.75rem',
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-          }}
-        >
-          Cancel
-        </button>
+          <button
+            onClick={addRecipient}
+            style={{
+              backgroundColor: 'transparent',
+              border: '1px solid #5fa77b',
+              color: '#5fa77b',
+              borderRadius: '0.375rem',
+              padding: '0.4rem 0.75rem',
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+            }}
+          >
+            + Add recipient
+          </button>
 
-        <button
-          onClick={handleSave}
-          disabled={isPending}
-          style={{
-            backgroundColor: '#c07800',
-            border: 'none',
-            color: '#1c1714',
-            fontWeight: 700,
-            borderRadius: '0.375rem',
-            padding: '0.4rem 1rem',
-            fontSize: '0.85rem',
-            cursor: isPending ? 'not-allowed' : 'pointer',
-            opacity: isPending ? 0.7 : 1,
-          }}
-        >
-          {isPending ? 'Saving…' : isEdit ? 'Update' : 'Create'}
-        </button>
+          <div style={{ flex: 1 }} />
+
+          <button
+            onClick={() => router.push('/')}
+            style={{
+              backgroundColor: 'transparent',
+              border: '1px solid #b8b0a8',
+              color: '#1c1714',
+              opacity: 0.6,
+              borderRadius: '0.375rem',
+              padding: '0.4rem 0.75rem',
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+
+          <button
+            onClick={handleSave}
+            disabled={isPending}
+            style={{
+              backgroundColor: '#c07800',
+              border: 'none',
+              color: '#1c1714',
+              fontWeight: 700,
+              borderRadius: '0.375rem',
+              padding: '0.4rem 1rem',
+              fontSize: '0.85rem',
+              cursor: isPending ? 'not-allowed' : 'pointer',
+              opacity: isPending ? 0.7 : 1,
+            }}
+          >
+            {isPending ? 'Saving…' : isEdit ? 'Update' : 'Create'}
+          </button>
+        </div>
+
+        {/* Canvas */}
+        <div style={{ flex: 1 }}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            nodeTypes={memoizedNodeTypes}
+            fitView
+            fitViewOptions={{ padding: 0.35 }}
+            colorMode="light"
+          >
+            <Background color="#d6d0ca" variant={BackgroundVariant.Dots} gap={20} size={1.5} />
+            <Controls />
+          </ReactFlow>
+        </div>
       </div>
-
-      {/* Canvas */}
-      <div style={{ flex: 1 }}>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          nodeTypes={memoizedNodeTypes}
-          fitView
-          fitViewOptions={{ padding: 0.35 }}
-          colorMode="light"
-        >
-          <Background color="#d6d0ca" variant={BackgroundVariant.Dots} gap={20} size={1.5} />
-          <Controls />
-        </ReactFlow>
-      </div>
-    </div>
     </FlowDirectionContext.Provider>
   )
 }

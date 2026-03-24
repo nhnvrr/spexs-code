@@ -23,7 +23,7 @@ export type RecipientNodeData = {
 export function serializeCanvas(
   name: string,
   active: boolean,
-  nodes: Node[]
+  nodes: Node[],
 ): CreateWorkflowInput | null {
   const triggerNode = nodes.find((n) => n.type === 'triggerNode')
   const messageNode = nodes.find((n) => n.type === 'messageNode')

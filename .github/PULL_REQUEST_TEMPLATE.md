@@ -18,9 +18,7 @@
 <!-- One line per relevant change. -->
 
 -
--
-
----
+- ***
 
 ## Acceptance criteria
 

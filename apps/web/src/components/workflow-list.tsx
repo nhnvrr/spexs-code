@@ -45,7 +45,16 @@ export function WorkflowList({
   }
 
   return (
-    <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', listStyle: 'none', padding: 0, margin: 0 }}>
+    <ul
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.75rem',
+        listStyle: 'none',
+        padding: 0,
+        margin: 0,
+      }}
+    >
       {workflows.map((workflow) => {
         const isToggling = togglingId === workflow.id
         const isTriggering = triggeringId === workflow.id
@@ -64,15 +73,33 @@ export function WorkflowList({
             }}
           >
             {/* Main row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '1rem',
+              }}
+            >
               {/* Left: name + type + recipients */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontWeight: 600, color: '#1c1714', margin: 0 }}>{workflow.name}</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.3rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginTop: '0.3rem',
+                  }}
+                >
                   <Badge
                     label={workflow.triggerType}
                     color={workflow.triggerType === 'threshold' ? '#c07800' : '#c27f55'}
-                    bg={workflow.triggerType === 'threshold' ? 'rgba(192,120,0,0.12)' : 'rgba(194,127,85,0.12)'}
+                    bg={
+                      workflow.triggerType === 'threshold'
+                        ? 'rgba(192,120,0,0.12)'
+                        : 'rgba(194,127,85,0.12)'
+                    }
                   />
                   <span style={{ fontSize: '0.78rem', color: '#1c1714', opacity: 0.4 }}>
                     {workflow.recipientCount} recipient{workflow.recipientCount !== 1 ? 's' : ''}
@@ -198,7 +225,15 @@ function Badge({ label, color, bg }: { label: string; color: string; bg: string 
   )
 }
 
-function Toggle({ active, loading, onToggle }: { active: boolean; loading: boolean; onToggle: () => void }) {
+function Toggle({
+  active,
+  loading,
+  onToggle,
+}: {
+  active: boolean
+  loading: boolean
+  onToggle: () => void
+}) {
   const color = active ? '#5fa77b' : '#b8b0a8'
   const knobPos = active ? '18px' : '2px'
 
@@ -244,7 +279,14 @@ function Toggle({ active, loading, onToggle }: { active: boolean; loading: boole
           }}
         />
       </span>
-      <span style={{ fontSize: '0.78rem', color: active ? '#5fa77b' : '#1c1714', opacity: active ? 1 : 0.4, minWidth: '44px' }}>
+      <span
+        style={{
+          fontSize: '0.78rem',
+          color: active ? '#5fa77b' : '#1c1714',
+          opacity: active ? 1 : 0.4,
+          minWidth: '44px',
+        }}
+      >
         {loading ? '…' : active ? 'active' : 'inactive'}
       </span>
     </button>

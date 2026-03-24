@@ -5,9 +5,7 @@
     "rootDir": "./src",
     "tsBuildInfoFile": "./dist/.tsbuildinfo"
   },
-  "references": [
-    { "path": "../db" }
-  ],
+  "references": [{ "path": "../db" }],
   "include": ["src"],
   "exclude": ["node_modules", "dist"]
 }

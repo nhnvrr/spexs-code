@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* ── React Flow light theme override ── */
 .react-flow.light {
@@ -45,6 +45,6 @@
   color: #c27f55;
 }
 
-.spexs-select-item[data-state="checked"] {
+.spexs-select-item[data-state='checked'] {
   color: #c27f55;
 }

@@ -35,7 +35,11 @@ export function RecipientNode({ data, id }: NodeProps) {
         color: '#1c1714',
       }}
     >
-      <Handle type="target" position={direction === 'horizontal' ? Position.Left : Position.Top} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle
+        type="target"
+        position={direction === 'horizontal' ? Position.Left : Position.Top}
+        style={{ backgroundColor: accent, border: 'none' }}
+      />
 
       <div
         style={{
@@ -79,7 +83,9 @@ export function RecipientNode({ data, id }: NodeProps) {
       </div>
 
       <div style={{ marginBottom: '0.75rem' }}>
-        <Label accent={accent} htmlFor={`${id}-channel`}>Channel</Label>
+        <Label accent={accent} htmlFor={`${id}-channel`}>
+          Channel
+        </Label>
         <Select
           id={`${id}-channel`}
           value={d.channel}
@@ -90,7 +96,9 @@ export function RecipientNode({ data, id }: NodeProps) {
       </div>
 
       <div>
-        <Label accent={accent} htmlFor={`${id}-target`}>Target</Label>
+        <Label accent={accent} htmlFor={`${id}-target`}>
+          Target
+        </Label>
         <TextInput
           id={`${id}-target`}
           value={d.target}

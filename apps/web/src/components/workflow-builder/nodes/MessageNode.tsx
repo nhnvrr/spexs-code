@@ -11,16 +11,16 @@ const accent = '#c27f55'
 const VARS = {
   common: [
     { key: 'workflowName', color: '#c07800' },
-    { key: 'metricName',   color: '#5fa77b' },
-    { key: 'metricValue',  color: '#5fa77b' },
-    { key: 'eventId',      color: '#7a9ab5' },
+    { key: 'metricName', color: '#5fa77b' },
+    { key: 'metricValue', color: '#5fa77b' },
+    { key: 'eventId', color: '#7a9ab5' },
   ],
   threshold: [
-    { key: 'operator',       color: '#c27f55' },
+    { key: 'operator', color: '#c27f55' },
     { key: 'thresholdValue', color: '#c27f55' },
   ],
   variance: [
-    { key: 'baseValue',        color: '#9b7fd4' },
+    { key: 'baseValue', color: '#9b7fd4' },
     { key: 'deviationPercent', color: '#9b7fd4' },
   ],
 } as const
@@ -32,7 +32,7 @@ for (const group of Object.values(VARS)) {
 
 const INVALID_FOR: Record<'threshold' | 'variance', string[]> = {
   threshold: ['baseValue', 'deviationPercent'],
-  variance:  ['operator', 'thresholdValue'],
+  variance: ['operator', 'thresholdValue'],
 }
 
 function getInvalidVars(text: string, triggerType: 'threshold' | 'variance'): string[] {
@@ -43,7 +43,15 @@ function getInvalidVars(text: string, triggerType: 'threshold' | 'variance'): st
 function MessagePreview({ text, invalidVars }: { text: string; invalidVars: string[] }) {
   const parts = text.split(/(\{\{\s*\w+\s*\}\})/)
   return (
-    <div style={{ fontSize: '0.82rem', lineHeight: 1.7, color: '#1c1714', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+    <div
+      style={{
+        fontSize: '0.82rem',
+        lineHeight: 1.7,
+        color: '#1c1714',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+      }}
+    >
       {parts.map((part, i) => {
         const match = part.match(/^\{\{\s*(\w+)\s*\}\}$/)
         if (match) {
@@ -118,7 +126,11 @@ export function MessageNode({ data, id }: NodeProps) {
         color: '#1c1714',
       }}
     >
-      <Handle type="target" position={direction === 'horizontal' ? Position.Left : Position.Top} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle
+        type="target"
+        position={direction === 'horizontal' ? Position.Left : Position.Top}
+        style={{ backgroundColor: accent, border: 'none' }}
+      />
 
       <p
         style={{
@@ -135,7 +147,9 @@ export function MessageNode({ data, id }: NodeProps) {
 
       {/* Textarea */}
       <div style={{ marginBottom: '0.5rem' }}>
-        <Label accent={accent} htmlFor={`${id}-msg`}>Output message</Label>
+        <Label accent={accent} htmlFor={`${id}-msg`}>
+          Output message
+        </Label>
         <textarea
           ref={textareaRef}
           id={`${id}-msg`}
@@ -252,7 +266,11 @@ export function MessageNode({ data, id }: NodeProps) {
         </div>
       </div>
 
-      <Handle type="source" position={direction === 'horizontal' ? Position.Right : Position.Bottom} style={{ backgroundColor: accent, border: 'none' }} />
+      <Handle
+        type="source"
+        position={direction === 'horizontal' ? Position.Right : Position.Bottom}
+        style={{ backgroundColor: accent, border: 'none' }}
+      />
     </div>
   )
 }
