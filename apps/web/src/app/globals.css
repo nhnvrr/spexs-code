@@ -182,3 +182,42 @@
     width: 100%;
   }
 }
+
+/* ── Event history responsive table ── */
+.event-table-wrapper {
+  overflow-x: auto;
+}
+
+@media (max-width: 640px) {
+  .event-table-wrapper {
+    overflow-x: visible;
+  }
+
+  .event-table {
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+
+  /* Hide "Trigger values" (col 2) and "Resolved" (col 5) on mobile */
+  .event-table th:nth-child(2),
+  .event-table td:nth-child(2),
+  .event-table th:nth-child(5),
+  .event-table td:nth-child(5) {
+    display: none;
+  }
+
+  .event-table th {
+    padding: 0 0.4rem 0.35rem !important;
+    font-size: 0.6rem !important;
+  }
+
+  .event-table td {
+    padding: 0.55rem 0.4rem !important;
+  }
+
+  .event-date-value {
+    white-space: normal !important;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+}

@@ -209,8 +209,9 @@ export function EventHistory() {
             No events found.
           </p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div className="event-table-wrapper">
             <table
+              className="event-table"
               style={{
                 width: '100%',
                 minWidth: '640px',
@@ -624,6 +625,7 @@ function BodyCell({
 function DateValue({ value }: { value: string }) {
   return (
     <span
+      className="event-date-value"
       style={{
         display: 'block',
         fontSize: '0.78rem',
