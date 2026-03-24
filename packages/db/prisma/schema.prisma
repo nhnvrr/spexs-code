@@ -76,3 +76,14 @@ enum EventStatus {
   OPEN
   RESOLVED
 }
+
+model DailySummaryRun {
+  id          String   @id @default(cuid())
+  summaryDate String   // ISO date "YYYY-MM-DD"
+  timezone    String
+  generatedAt DateTime @default(now())
+  snapshot    String   // JSON-serialised DailySummarySnapshot
+
+  @@unique([summaryDate, timezone])
+  @@index([summaryDate])
+}

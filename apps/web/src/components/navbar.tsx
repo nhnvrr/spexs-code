@@ -9,6 +9,7 @@ export function Navbar() {
   const isWorkflows = pathname === '/'
   const isHistory = pathname === '/history'
   const isMetrics = pathname === '/metrics'
+  const isSummary = pathname === '/summary'
 
   return (
     <nav
@@ -49,6 +50,9 @@ export function Navbar() {
         </NavLink>
         <NavLink href="/metrics" active={isMetrics}>
           Metrics
+        </NavLink>
+        <NavLink href="/summary" active={isSummary}>
+          Summary
         </NavLink>
       </div>
 
