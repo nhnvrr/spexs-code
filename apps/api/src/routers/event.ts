@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
+import { Prisma } from '@prisma/client'
 import type { PrismaClient, WorkflowEvent } from '@repo/db'
 import { router, publicProcedure } from '../trpc/context.js'
 import { ListEventsSchema, SnoozeEventSchema, ResolveEventSchema } from '@repo/shared'
@@ -10,6 +11,13 @@ import { ListEventsSchema, SnoozeEventSchema, ResolveEventSchema } from '@repo/s
 // Enforces the anti-duplicate rule: only one OPEN event per workflow at a time.
 // Returns a discriminated result instead of throwing so callers can handle
 // snooze conflicts differently from plain duplicate conflicts.
+//
+// Concurrency safety: the findFirst check alone is not sufficient — two
+// concurrent calls can both pass it before either commits the INSERT (TOCTOU).
+// The DB-level partial unique index on (workflowId) WHERE status = 'OPEN'
+// (migration 20260325120000) is the authoritative guard. If a concurrent
+// request wins the race, Prisma throws P2002 which we map to { ok: false }.
+// See docs/race-condition-bug.md for full context.
 
 export type OpenEventResult =
   | { ok: true; event: WorkflowEvent }
@@ -20,6 +28,7 @@ export async function openEvent(
   workflowId: string,
   triggerSnapshot: Record<string, unknown>,
 ): Promise<OpenEventResult> {
+  // Read the existing OPEN event first to check snooze status.
   const existing = await prisma.workflowEvent.findFirst({
     where: { workflowId, status: 'OPEN' },
   })
@@ -32,13 +41,21 @@ export async function openEvent(
     return { ok: false, reason: 'conflict' }
   }
 
-  const event = await prisma.workflowEvent.create({
-    data: {
-      workflowId,
-      triggerSnapshot: JSON.stringify(triggerSnapshot),
-    },
-  })
-  return { ok: true, event }
+  try {
+    const event = await prisma.workflowEvent.create({
+      data: {
+        workflowId,
+        triggerSnapshot: JSON.stringify(triggerSnapshot),
+      },
+    })
+    return { ok: true, event }
+  } catch (err) {
+    // Another concurrent request won the race and the DB constraint fired.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      return { ok: false, reason: 'conflict' }
+    }
+    throw err
+  }
 }
 
 // ── Router ─────────────────────────────────────────────────────────────────

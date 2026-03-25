@@ -335,7 +335,11 @@ export const workflowRouter = router({
       })
     }
 
-    return { event: result.event, message: result.message }
+    return {
+      event: result.event,
+      message: result.message,
+      hasInAppRecipient: workflow.recipients.some((r) => r.channel === 'in_app'),
+    }
   }),
 
   preview: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {

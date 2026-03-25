@@ -20,11 +20,13 @@ export default function HomePage() {
 
   const trigger = trpc.workflow.trigger.useMutation({
     onSuccess: (result, variables) => {
-      const workflow = items.find((item) => item.id === variables.id)
-      showInAppToast({
-        workflowName: workflow?.name ?? 'Workflow notification',
-        message: result.message,
-      })
+      if (result.hasInAppRecipient) {
+        const workflow = items.find((item) => item.id === variables.id)
+        showInAppToast({
+          workflowName: workflow?.name ?? 'Workflow notification',
+          message: result.message,
+        })
+      }
       setTriggerFeedback((prev) => ({
         ...prev,
         [variables.id]: { ok: true, message: 'Event opened' },
