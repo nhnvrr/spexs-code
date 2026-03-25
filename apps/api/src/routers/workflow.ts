@@ -282,12 +282,15 @@ export const workflowRouter = router({
     const existing = await ctx.prisma.workflow.findUnique({ where: { id } })
     if (!existing) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
     const data = toWorkflowData(rest)
-    await ctx.prisma.recipient.deleteMany({ where: { workflowId: id } })
-    return ctx.prisma.workflow.update({
-      where: { id },
-      data: { ...data, recipients: { create: recipients } },
-      include: { recipients: true },
-    })
+    const [, updated] = await ctx.prisma.$transaction([
+      ctx.prisma.recipient.deleteMany({ where: { workflowId: id } }),
+      ctx.prisma.workflow.update({
+        where: { id },
+        data: { ...data, recipients: { create: recipients } },
+        include: { recipients: true },
+      }),
+    ])
+    return updated
   }),
 
   toggleActive: publicProcedure
@@ -342,7 +345,7 @@ export const workflowRouter = router({
     }
   }),
 
-  preview: publicProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+  preview: publicProcedure.input(z.object({ id: z.string() })).query(async ({ ctx, input }) => {
     const workflow = await ctx.prisma.workflow.findUnique({ where: { id: input.id } })
     if (!workflow) throw new TRPCError({ code: 'NOT_FOUND', message: 'Workflow not found' })
 

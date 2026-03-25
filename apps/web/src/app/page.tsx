@@ -60,7 +60,7 @@ export default function HomePage() {
     },
   })
 
-  const preview = trpc.workflow.preview.useMutation()
+  const utils = trpc.useUtils()
 
   const handlePreview = async (id: string) => {
     if (previewMessages[id]) {
@@ -72,7 +72,7 @@ export default function HomePage() {
       return
     }
     try {
-      const result = await preview.mutateAsync({ id })
+      const result = await utils.workflow.preview.fetch({ id })
       setPreviewMessages((prev) => ({ ...prev, [id]: result.message }))
     } catch {
       // ignore
