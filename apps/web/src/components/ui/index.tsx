@@ -143,7 +143,7 @@ export function Select({
   const current = options.find((o) => o.value === value)
 
   return (
-    <RadixSelect.Root value={value || undefined} onValueChange={onValueChange}>
+    <RadixSelect.Root value={value} onValueChange={onValueChange}>
       <RadixSelect.Trigger
         id={id}
         className="nodrag"
