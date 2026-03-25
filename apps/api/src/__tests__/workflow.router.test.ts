@@ -31,6 +31,7 @@ function createMockContext(): Context {
       recipient: {
         deleteMany: vi.fn(),
       },
+      $transaction: vi.fn((ops: unknown[]) => Promise.all(ops)),
     } as unknown as Context['prisma'],
   }
 }

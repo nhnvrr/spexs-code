@@ -60,8 +60,6 @@ export default function HomePage() {
     },
   })
 
-  const utils = trpc.useUtils()
-
   const handlePreview = async (id: string) => {
     if (previewMessages[id]) {
       setPreviewMessages((prev) => {
