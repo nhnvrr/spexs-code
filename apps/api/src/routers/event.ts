@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
-import { Prisma } from '@prisma/client'
 import type { PrismaClient, WorkflowEvent } from '@repo/db'
+import { Prisma } from '@repo/db'
 import { router, publicProcedure } from '../trpc/context.js'
 import { ListEventsSchema, SnoozeEventSchema, ResolveEventSchema } from '@repo/shared'
 
