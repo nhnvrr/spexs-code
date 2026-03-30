@@ -3,12 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "main": "./dist/router.js",
-  "types": "./dist/router.d.ts",
+  "types": "./src/router.ts",
   "exports": {
     ".": {
+      "types": "./src/router.ts",
       "import": "./dist/router.js",
-      "require": "./dist/router.js",
-      "types": "./dist/router.d.ts"
+      "require": "./dist/router.js"
     }
   },
   "scripts": {

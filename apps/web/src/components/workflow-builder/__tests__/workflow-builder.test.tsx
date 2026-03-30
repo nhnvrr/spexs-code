@@ -57,7 +57,9 @@ vi.mock('@xyflow/react', async () => {
       <div data-testid="react-flow">
         {nodes.map((node) => {
           const NodeComponent = node.type ? nodeTypes[node.type] : undefined
-          return NodeComponent ? <NodeComponent key={node.id} id={node.id} data={node.data} /> : null
+          return NodeComponent ? (
+            <NodeComponent key={node.id} id={node.id} data={node.data} />
+          ) : null
         })}
         {children}
       </div>

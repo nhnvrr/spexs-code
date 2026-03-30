@@ -64,7 +64,9 @@ export function DailySummary() {
             Daily Summary
           </h2>
           {meta && (
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#1c1714', opacity: 0.45 }}>
+            <p
+              style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#1c1714', opacity: 0.45 }}
+            >
               {meta.summaryDate} · {meta.timezone} · generated{' '}
               {new Date(meta.generatedAt).toLocaleString()}
             </p>
@@ -238,15 +240,7 @@ function SummaryCard({ snapshot }: { snapshot: Snapshot }) {
   )
 }
 
-function StatChip({
-  label,
-  value,
-  color,
-}: {
-  label: string
-  value: number
-  color: string
-}) {
+function StatChip({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div
       style={{

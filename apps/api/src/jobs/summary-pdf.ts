@@ -25,14 +25,25 @@ const MARGIN = 40
 const PAGE_W = 595 // A4 width in pts
 const CONTENT_W = PAGE_W - MARGIN * 2
 
-function fillRect(doc: PDFKit.PDFDocument, x: number, y: number, w: number, h: number, color: string) {
+function fillRect(
+  doc: PDFKit.PDFDocument,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+) {
   doc.save().rect(x, y, w, h).fill(color).restore()
 }
 
 function drawRoundedRect(
   doc: PDFKit.PDFDocument,
-  x: number, y: number, w: number, h: number,
-  r: number, fill: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
 ) {
   doc.save().roundedRect(x, y, w, h, r).fill(fill).restore()
 }
@@ -87,7 +98,12 @@ export function buildSummaryPdf(snapshot: DailySummarySnapshot): Promise<Buffer>
       .font('Helvetica')
       .fontSize(10)
       .fillColor(C.muted)
-      .text(`${snapshot.timezone} · ${snapshot.totalEvents} event${snapshot.totalEvents !== 1 ? 's' : ''}`, MARGIN + 90, y + 10, { lineBreak: false })
+      .text(
+        `${snapshot.timezone} · ${snapshot.totalEvents} event${snapshot.totalEvents !== 1 ? 's' : ''}`,
+        MARGIN + 90,
+        y + 10,
+        { lineBreak: false },
+      )
 
     const generatedLabel = `Generated ${new Date().toUTCString()}`
     const labelW = doc.widthOfString(generatedLabel) + 8
@@ -111,7 +127,7 @@ export function buildSummaryPdf(snapshot: DailySummarySnapshot): Promise<Buffer>
     const COL = {
       name: { x: MARGIN, w: CONTENT_W * 0.42 },
       total: { x: MARGIN + CONTENT_W * 0.42, w: CONTENT_W * 0.18 },
-      open: { x: MARGIN + CONTENT_W * 0.60, w: CONTENT_W * 0.19 },
+      open: { x: MARGIN + CONTENT_W * 0.6, w: CONTENT_W * 0.19 },
       resolved: { x: MARGIN + CONTENT_W * 0.79, w: CONTENT_W * 0.21 },
     }
 
@@ -154,16 +170,28 @@ export function buildSummaryPdf(snapshot: DailySummarySnapshot): Promise<Buffer>
         doc.text(String(row.total), COL.total.x + 4, y + 8, { lineBreak: false })
 
         // Open — amber
-        doc.font('Helvetica-Bold').fontSize(10).fillColor(row.open > 0 ? C.open : C.muted)
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(10)
+          .fillColor(row.open > 0 ? C.open : C.muted)
         doc.text(String(row.open), COL.open.x + 4, y + 8, { lineBreak: false })
 
         // Resolved — green
-        doc.font('Helvetica-Bold').fontSize(10).fillColor(row.resolved > 0 ? C.resolved : C.muted)
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(10)
+          .fillColor(row.resolved > 0 ? C.resolved : C.muted)
         doc.text(String(row.resolved), COL.resolved.x + 4, y + 8, { lineBreak: false })
 
         // Bottom border
-        doc.save().strokeColor(C.border).lineWidth(0.5)
-          .moveTo(MARGIN, y + ROW_H).lineTo(MARGIN + CONTENT_W, y + ROW_H).stroke().restore()
+        doc
+          .save()
+          .strokeColor(C.border)
+          .lineWidth(0.5)
+          .moveTo(MARGIN, y + ROW_H)
+          .lineTo(MARGIN + CONTENT_W, y + ROW_H)
+          .stroke()
+          .restore()
 
         y += ROW_H
 
@@ -201,11 +229,7 @@ export function buildSummaryPdf(snapshot: DailySummarySnapshot): Promise<Buffer>
       .font('Helvetica')
       .fontSize(8)
       .fillColor(C.muted)
-      .text(
-        `Range: ${snapshot.rangeStart} → ${snapshot.rangeEnd}`,
-        MARGIN, y,
-        { lineBreak: false },
-      )
+      .text(`Range: ${snapshot.rangeStart} → ${snapshot.rangeEnd}`, MARGIN, y, { lineBreak: false })
 
     // ── Footer ────────────────────────────────────────────────────────────────
     const pageCount = doc.bufferedPageRange().count
@@ -217,8 +241,7 @@ export function buildSummaryPdf(snapshot: DailySummarySnapshot): Promise<Buffer>
         .fontSize(8)
         .fillColor(C.muted)
         .text(`Spexs · Daily Summary · ${snapshot.date}`, MARGIN, 825, { lineBreak: false })
-      doc
-        .text(`Page ${i + 1} of ${pageCount}`, PAGE_W - MARGIN - 60, 825, { lineBreak: false })
+      doc.text(`Page ${i + 1} of ${pageCount}`, PAGE_W - MARGIN - 60, 825, { lineBreak: false })
     }
 
     doc.end()

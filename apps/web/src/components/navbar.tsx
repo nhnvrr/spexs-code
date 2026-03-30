@@ -50,10 +50,18 @@ export function Navbar() {
 
         {/* Nav links - desktop */}
         <div className="navbar-nav-links" style={{ alignItems: 'center', gap: '0.25rem' }}>
-          <NavLink href="/" active={isWorkflows}>Workflows</NavLink>
-          <NavLink href="/history" active={isHistory}>History</NavLink>
-          <NavLink href="/metrics" active={isMetrics}>Metrics</NavLink>
-          <NavLink href="/summary" active={isSummary}>Summary</NavLink>
+          <NavLink href="/" active={isWorkflows}>
+            Workflows
+          </NavLink>
+          <NavLink href="/history" active={isHistory}>
+            History
+          </NavLink>
+          <NavLink href="/metrics" active={isMetrics}>
+            Metrics
+          </NavLink>
+          <NavLink href="/summary" active={isSummary}>
+            Summary
+          </NavLink>
         </div>
 
         {/* Actions - desktop */}
@@ -66,7 +74,9 @@ export function Navbar() {
             style={{ color: '#1c1714', opacity: 0.55, display: 'flex', alignItems: 'center' }}
           >
             <GitHubIcon />
-            <span style={{ marginLeft: '0.375rem', fontSize: '0.85rem', fontWeight: 500 }}>Source code</span>
+            <span style={{ marginLeft: '0.375rem', fontSize: '0.85rem', fontWeight: 500 }}>
+              Source code
+            </span>
           </a>
           <Link
             href="/workflows/new"
@@ -93,12 +103,28 @@ export function Navbar() {
           aria-expanded={menuOpen}
         >
           {menuOpen ? (
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <line x1="4" y1="4" x2="18" y2="18" />
               <line x1="18" y1="4" x2="4" y2="18" />
             </svg>
           ) : (
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <line x1="3" y1="6" x2="19" y2="6" />
               <line x1="3" y1="11" x2="19" y2="11" />
               <line x1="3" y1="16" x2="19" y2="16" />
@@ -110,10 +136,18 @@ export function Navbar() {
       {/* Mobile dropdown menu */}
       {menuOpen && (
         <div className="navbar-mobile-menu">
-          <NavLink href="/" active={isWorkflows} onClick={closeMenu}>Workflows</NavLink>
-          <NavLink href="/history" active={isHistory} onClick={closeMenu}>History</NavLink>
-          <NavLink href="/metrics" active={isMetrics} onClick={closeMenu}>Metrics</NavLink>
-          <NavLink href="/summary" active={isSummary} onClick={closeMenu}>Summary</NavLink>
+          <NavLink href="/" active={isWorkflows} onClick={closeMenu}>
+            Workflows
+          </NavLink>
+          <NavLink href="/history" active={isHistory} onClick={closeMenu}>
+            History
+          </NavLink>
+          <NavLink href="/metrics" active={isMetrics} onClick={closeMenu}>
+            Metrics
+          </NavLink>
+          <NavLink href="/summary" active={isSummary} onClick={closeMenu}>
+            Summary
+          </NavLink>
           <div
             style={{
               marginTop: '0.5rem',

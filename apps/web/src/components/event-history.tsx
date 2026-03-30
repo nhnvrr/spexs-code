@@ -166,326 +166,338 @@ export function EventHistory() {
 
   return (
     <>
-    <main style={{ padding: '2rem 1.25rem' }}>
-      <div style={{ maxWidth: '84rem', margin: '0 auto' }}>
-        {/* Filters */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.75rem',
-            marginBottom: '1.5rem',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-          }}
-        >
-          <div className="event-filter-workflow">
-            <Select
-              value={workflowId}
-              onValueChange={(v) => handleFilterChange(v, status)}
-              options={workflowOptions}
-              accent="#c07800"
-            />
-          </div>
-          <div className="event-filter-status">
-            <Select
-              value={status}
-              onValueChange={(v) => handleFilterChange(workflowId, v as StatusFilter)}
-              options={statusOptions}
-              accent="#c07800"
-            />
-          </div>
-          <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.4, marginLeft: 'auto' }}>
-            {total} event{total !== 1 ? 's' : ''}
-          </span>
-        </div>
-
-        {/* Table */}
-        {isLoading ? (
-          <p style={{ color: '#1c1714', opacity: 0.4, textAlign: 'center', padding: '3rem 0' }}>
-            Loading…
-          </p>
-        ) : events.length === 0 ? (
-          <p style={{ color: '#1c1714', opacity: 0.4, textAlign: 'center', padding: '3rem 0' }}>
-            No events found.
-          </p>
-        ) : (
-          <div className="event-table-wrapper">
-            <table
-              className="event-table"
-              style={{
-                width: '100%',
-                minWidth: '640px',
-                tableLayout: 'fixed',
-                borderCollapse: 'separate',
-                borderSpacing: '0 0.5rem',
-              }}
+      <main style={{ padding: '2rem 1.25rem' }}>
+        <div style={{ maxWidth: '84rem', margin: '0 auto' }}>
+          {/* Filters */}
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.75rem',
+              marginBottom: '1.5rem',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+            }}
+          >
+            <div className="event-filter-workflow">
+              <Select
+                value={workflowId}
+                onValueChange={(v) => handleFilterChange(v, status)}
+                options={workflowOptions}
+                accent="#c07800"
+              />
+            </div>
+            <div className="event-filter-status">
+              <Select
+                value={status}
+                onValueChange={(v) => handleFilterChange(workflowId, v as StatusFilter)}
+                options={statusOptions}
+                accent="#c07800"
+              />
+            </div>
+            <span
+              style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.4, marginLeft: 'auto' }}
             >
-              <thead>
-                <tr>
-                  <HeaderCell width="18%">Workflow</HeaderCell>
-                  <HeaderCell width="20%">Trigger values</HeaderCell>
-                  <HeaderCell width="11%">Status</HeaderCell>
-                  <HeaderCell width="15%">Triggered</HeaderCell>
-                  <HeaderCell width="15%">Resolved</HeaderCell>
-                  <HeaderCell width="21%" align="right">
-                    Actions
-                  </HeaderCell>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((event) => {
-                  const isOpen = event.status === 'OPEN'
-                  const isResolving = resolve.isPending && resolve.variables?.id === event.id
-                  const isSnoozingThis = snooze.isPending && snooze.variables?.id === event.id
-                  const commentsCount = (event as { _count?: { comments: number } })._count?.comments ?? 0
-                  const triggerDisplay = buildTriggerDisplay(event.triggerSnapshot)
-                  const snoozedUntil = event.snoozedUntil ? new Date(event.snoozedUntil) : null
-                  const isSnoozed = snoozedUntil !== null && snoozedUntil > new Date()
-                  const showSnoozePresets = snoozeOpenId === event.id
+              {total} event{total !== 1 ? 's' : ''}
+            </span>
+          </div>
 
-                  return (
-                    <tr
-                      key={event.id}
-                      style={{
-                        opacity: isResolving || isSnoozingThis ? 0.5 : 1,
-                        transition: 'opacity 0.15s',
-                      }}
-                    >
-                      <BodyCell rounded="left">
-                        <span
-                          style={{
-                            display: 'block',
-                            fontWeight: 700,
-                            color: '#1c1714',
-                            fontSize: '0.9rem',
-                            lineHeight: 1.35,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {event.workflow.name}
-                        </span>
-                      </BodyCell>
+          {/* Table */}
+          {isLoading ? (
+            <p style={{ color: '#1c1714', opacity: 0.4, textAlign: 'center', padding: '3rem 0' }}>
+              Loading…
+            </p>
+          ) : events.length === 0 ? (
+            <p style={{ color: '#1c1714', opacity: 0.4, textAlign: 'center', padding: '3rem 0' }}>
+              No events found.
+            </p>
+          ) : (
+            <div className="event-table-wrapper">
+              <table
+                className="event-table"
+                style={{
+                  width: '100%',
+                  minWidth: '640px',
+                  tableLayout: 'fixed',
+                  borderCollapse: 'separate',
+                  borderSpacing: '0 0.5rem',
+                }}
+              >
+                <thead>
+                  <tr>
+                    <HeaderCell width="18%">Workflow</HeaderCell>
+                    <HeaderCell width="20%">Trigger values</HeaderCell>
+                    <HeaderCell width="11%">Status</HeaderCell>
+                    <HeaderCell width="15%">Triggered</HeaderCell>
+                    <HeaderCell width="15%">Resolved</HeaderCell>
+                    <HeaderCell width="21%" align="right">
+                      Actions
+                    </HeaderCell>
+                  </tr>
+                </thead>
+                <tbody>
+                  {events.map((event) => {
+                    const isOpen = event.status === 'OPEN'
+                    const isResolving = resolve.isPending && resolve.variables?.id === event.id
+                    const isSnoozingThis = snooze.isPending && snooze.variables?.id === event.id
+                    const commentsCount =
+                      (event as { _count?: { comments: number } })._count?.comments ?? 0
+                    const triggerDisplay = buildTriggerDisplay(event.triggerSnapshot)
+                    const snoozedUntil = event.snoozedUntil ? new Date(event.snoozedUntil) : null
+                    const isSnoozed = snoozedUntil !== null && snoozedUntil > new Date()
+                    const showSnoozePresets = snoozeOpenId === event.id
 
-                      <BodyCell>
-                        {triggerDisplay ? (
-                          <div
+                    return (
+                      <tr
+                        key={event.id}
+                        style={{
+                          opacity: isResolving || isSnoozingThis ? 0.5 : 1,
+                          transition: 'opacity 0.15s',
+                        }}
+                      >
+                        <BodyCell rounded="left">
+                          <span
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              minWidth: 0,
-                            }}
-                          >
-                            <span
-                              style={{
-                                color: '#1c1714',
-                                fontSize: '0.8rem',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                flexShrink: 1,
-                              }}
-                            >
-                              {triggerDisplay.currentValue}
-                            </span>
-                            <span
-                              style={{
-                                color: '#b14646',
-                                fontWeight: 600,
-                                fontSize: '0.75rem',
-                                whiteSpace: 'nowrap',
-                                flexShrink: 0,
-                              }}
-                            >
-                              {triggerDisplay.condition}
-                            </span>
-                          </div>
-                        ) : (
-                          <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.45 }}>
-                            —
-                          </span>
-                        )}
-                      </BodyCell>
-
-                      <BodyCell>
-                        {isSnoozed && snoozedUntil ? (
-                          <SnoozeBadge until={snoozedUntil} />
-                        ) : (
-                          <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
-                        )}
-                      </BodyCell>
-
-                      <BodyCell>
-                        <DateValue value={formatDate(event.triggeredAt)} />
-                      </BodyCell>
-
-                      <BodyCell>
-                        <DateValue value={formatDate(event.resolvedAt)} />
-                      </BodyCell>
-
-                      <BodyCell rounded="right" align="right">
-                        {!isOpen && commentsCount > 0 && (
-                          <button
-                            onClick={() => setCommentsEventId(event.id)}
-                            style={{
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              color: '#c07800',
-                              backgroundColor: 'transparent',
-                              border: '1px solid #c07800',
-                              borderRadius: '0.25rem',
-                              padding: '0.28rem 0.55rem',
-                              cursor: 'pointer',
+                              display: 'block',
+                              fontWeight: 700,
+                              color: '#1c1714',
+                              fontSize: '0.9rem',
+                              lineHeight: 1.35,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            See comment{commentsCount !== 1 ? 's' : ''}
-                          </button>
-                        )}
-                        {isOpen && (
-                          <div
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.35rem',
-                              alignItems: 'flex-end',
-                            }}
-                          >
-                            <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                              <button
-                                onClick={() => setResolveModal({ eventId: event.id, author: '', comment: '' })}
-                                disabled={isResolving}
-                                style={actionBtn('#5fa77b', isResolving)}
-                              >
-                                {isResolving ? '…' : 'Resolve'}
-                              </button>
-                              {!showSnoozePresets && (
-                                <button
-                                  onClick={() => setSnoozeOpenId(event.id)}
-                                  style={actionBtn('#c07800', false)}
-                                >
-                                  Snooze
-                                </button>
-                              )}
-                            </div>
-                            {showSnoozePresets && (
-                              <div
+                            {event.workflow.name}
+                          </span>
+                        </BodyCell>
+
+                        <BodyCell>
+                          {triggerDisplay ? (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                                minWidth: 0,
+                              }}
+                            >
+                              <span
                                 style={{
-                                  display: 'flex',
-                                  gap: '0.25rem',
-                                  alignItems: 'center',
-                                  flexWrap: 'wrap',
-                                  justifyContent: 'flex-end',
+                                  color: '#1c1714',
+                                  fontSize: '0.8rem',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 1,
                                 }}
                               >
-                                {SNOOZE_PRESETS.map((min) => (
-                                  <button
-                                    key={min}
-                                    onClick={() => snooze.mutate({ id: event.id, minutes: min })}
-                                    disabled={isSnoozingThis}
-                                    style={snoozePresetBtn(isSnoozingThis)}
-                                  >
-                                    {min >= 60 ? `${min / 60}h` : `${min}m`}
-                                  </button>
-                                ))}
+                                {triggerDisplay.currentValue}
+                              </span>
+                              <span
+                                style={{
+                                  color: '#b14646',
+                                  fontWeight: 600,
+                                  fontSize: '0.75rem',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {triggerDisplay.condition}
+                              </span>
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: '0.8rem', color: '#1c1714', opacity: 0.45 }}>
+                              —
+                            </span>
+                          )}
+                        </BodyCell>
+
+                        <BodyCell>
+                          {isSnoozed && snoozedUntil ? (
+                            <SnoozeBadge until={snoozedUntil} />
+                          ) : (
+                            <StatusBadge status={event.status as 'OPEN' | 'RESOLVED'} />
+                          )}
+                        </BodyCell>
+
+                        <BodyCell>
+                          <DateValue value={formatDate(event.triggeredAt)} />
+                        </BodyCell>
+
+                        <BodyCell>
+                          <DateValue value={formatDate(event.resolvedAt)} />
+                        </BodyCell>
+
+                        <BodyCell rounded="right" align="right">
+                          {!isOpen && commentsCount > 0 && (
+                            <button
+                              onClick={() => setCommentsEventId(event.id)}
+                              style={{
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                color: '#c07800',
+                                backgroundColor: 'transparent',
+                                border: '1px solid #c07800',
+                                borderRadius: '0.25rem',
+                                padding: '0.28rem 0.55rem',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              See comment{commentsCount !== 1 ? 's' : ''}
+                            </button>
+                          )}
+                          {isOpen && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.35rem',
+                                alignItems: 'flex-end',
+                              }}
+                            >
+                              <div
+                                style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}
+                              >
                                 <button
-                                  onClick={() => setSnoozeOpenId(null)}
+                                  onClick={() =>
+                                    setResolveModal({ eventId: event.id, author: '', comment: '' })
+                                  }
+                                  disabled={isResolving}
+                                  style={actionBtn('#5fa77b', isResolving)}
+                                >
+                                  {isResolving ? '…' : 'Resolve'}
+                                </button>
+                                {!showSnoozePresets && (
+                                  <button
+                                    onClick={() => setSnoozeOpenId(event.id)}
+                                    style={actionBtn('#c07800', false)}
+                                  >
+                                    Snooze
+                                  </button>
+                                )}
+                              </div>
+                              {showSnoozePresets && (
+                                <div
                                   style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#1c1714',
-                                    opacity: 0.4,
-                                    cursor: 'pointer',
-                                    fontSize: '0.85rem',
-                                    padding: '0.2rem',
-                                    lineHeight: 1,
+                                    display: 'flex',
+                                    gap: '0.25rem',
+                                    alignItems: 'center',
+                                    flexWrap: 'wrap',
+                                    justifyContent: 'flex-end',
                                   }}
                                 >
-                                  ✕
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </BodyCell>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                                  {SNOOZE_PRESETS.map((min) => (
+                                    <button
+                                      key={min}
+                                      onClick={() => snooze.mutate({ id: event.id, minutes: min })}
+                                      disabled={isSnoozingThis}
+                                      style={snoozePresetBtn(isSnoozingThis)}
+                                    >
+                                      {min >= 60 ? `${min / 60}h` : `${min}m`}
+                                    </button>
+                                  ))}
+                                  <button
+                                    onClick={() => setSnoozeOpenId(null)}
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      color: '#1c1714',
+                                      opacity: 0.4,
+                                      cursor: 'pointer',
+                                      fontSize: '0.85rem',
+                                      padding: '0.2rem',
+                                      lineHeight: 1,
+                                    }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </BodyCell>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-        {/* Pagination */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: '1.5rem',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ width: '120px' }}>
-            <Select
-              value={String(pageSize)}
-              onValueChange={handlePageSizeChange}
-              options={PAGE_SIZE_OPTIONS}
-              accent="#c07800"
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              style={paginationBtn(page === 1)}
-            >
-              ← Prev
-            </button>
-            <span
-              style={{ fontSize: '0.85rem', color: '#1c1714', opacity: 0.6, whiteSpace: 'nowrap' }}
-            >
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              style={paginationBtn(page === totalPages)}
-            >
-              Next →
-            </button>
+          {/* Pagination */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: '1.5rem',
+              gap: '1rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ width: '120px' }}>
+              <Select
+                value={String(pageSize)}
+                onValueChange={handlePageSizeChange}
+                options={PAGE_SIZE_OPTIONS}
+                accent="#c07800"
+              />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                style={paginationBtn(page === 1)}
+              >
+                ← Prev
+              </button>
+              <span
+                style={{
+                  fontSize: '0.85rem',
+                  color: '#1c1714',
+                  opacity: 0.6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Page {page} of {totalPages}
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                style={paginationBtn(page === totalPages)}
+              >
+                Next →
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
 
-    {commentsEventId && (
-      <CommentsModal eventId={commentsEventId} onClose={() => setCommentsEventId(null)} />
-    )}
+      {commentsEventId && (
+        <CommentsModal eventId={commentsEventId} onClose={() => setCommentsEventId(null)} />
+      )}
 
-    {resolveModal && (
-      <ResolveModal
-        isPending={resolve.isPending}
-        author={resolveModal.author}
-        comment={resolveModal.comment}
-        onAuthorChange={(v) => setResolveModal((m) => m && { ...m, author: v })}
-        onCommentChange={(v) => setResolveModal((m) => m && { ...m, comment: v })}
-        onConfirm={() => {
-          const a = resolveModal.author.trim()
-          const c = resolveModal.comment.trim()
-          resolve.mutate({
-            id: resolveModal.eventId,
-            author: a || undefined,
-            comment: c || undefined,
-          })
-        }}
-        onCancel={() => setResolveModal(null)}
-      />
-    )}
-  </>
+      {resolveModal && (
+        <ResolveModal
+          isPending={resolve.isPending}
+          author={resolveModal.author}
+          comment={resolveModal.comment}
+          onAuthorChange={(v) => setResolveModal((m) => m && { ...m, author: v })}
+          onCommentChange={(v) => setResolveModal((m) => m && { ...m, comment: v })}
+          onConfirm={() => {
+            const a = resolveModal.author.trim()
+            const c = resolveModal.comment.trim()
+            resolve.mutate({
+              id: resolveModal.eventId,
+              author: a || undefined,
+              comment: c || undefined,
+            })
+          }}
+          onCancel={() => setResolveModal(null)}
+        />
+      )}
+    </>
   )
 }
 
@@ -642,7 +654,12 @@ function DateValue({ value }: { value: string }) {
 
 function CommentsModal({ eventId, onClose }: { eventId: string; onClose: () => void }) {
   const { data, isLoading } = trpc.event.getById.useQuery({ id: eventId })
-  const comments = (data as { comments?: { id: string; author: string; comment: string; createdAt: string | Date }[] } | undefined)?.comments ?? []
+  const comments =
+    (
+      data as
+        | { comments?: { id: string; author: string; comment: string; createdAt: string | Date }[] }
+        | undefined
+    )?.comments ?? []
 
   return (
     <div
@@ -657,8 +674,12 @@ function CommentsModal({ eventId, onClose }: { eventId: string; onClose: () => v
       }}
       tabIndex={-1}
       autoFocus
-      onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
     >
       <div
         style={{
@@ -673,22 +694,56 @@ function CommentsModal({ eventId, onClose }: { eventId: string; onClose: () => v
           outline: 'none',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem', color: '#1c1714' }}>
-            Notes
-          </p>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '1.25rem',
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem', color: '#1c1714' }}>Notes</p>
           <button
             onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1c1714', opacity: 0.4, fontSize: '1.1rem', lineHeight: 1, padding: '0.1rem' }}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: '#1c1714',
+              opacity: 0.4,
+              fontSize: '1.1rem',
+              lineHeight: 1,
+              padding: '0.1rem',
+            }}
           >
             ✕
           </button>
         </div>
 
         {isLoading ? (
-          <p style={{ color: '#1c1714', opacity: 0.4, fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0' }}>Loading…</p>
+          <p
+            style={{
+              color: '#1c1714',
+              opacity: 0.4,
+              fontSize: '0.85rem',
+              textAlign: 'center',
+              padding: '1rem 0',
+            }}
+          >
+            Loading…
+          </p>
         ) : comments.length === 0 ? (
-          <p style={{ color: '#1c1714', opacity: 0.4, fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0' }}>No notes found.</p>
+          <p
+            style={{
+              color: '#1c1714',
+              opacity: 0.4,
+              fontSize: '0.85rem',
+              textAlign: 'center',
+              padding: '1rem 0',
+            }}
+          >
+            No notes found.
+          </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {comments.map((c) => (
@@ -701,13 +756,32 @@ function CommentsModal({ eventId, onClose }: { eventId: string; onClose: () => v
                   padding: '0.75rem 1rem',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.35rem', gap: '0.5rem' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1c1714' }}>{c.author}</span>
-                  <span style={{ fontSize: '0.72rem', color: '#1c1714', opacity: 0.4, whiteSpace: 'nowrap' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                    marginBottom: '0.35rem',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1c1714' }}>
+                    {c.author}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      color: '#1c1714',
+                      opacity: 0.4,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     {formatDate(c.createdAt)}
                   </span>
                 </div>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: '#1c1714', lineHeight: 1.5 }}>{c.comment}</p>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: '#1c1714', lineHeight: 1.5 }}>
+                  {c.comment}
+                </p>
               </div>
             ))}
           </div>
@@ -747,8 +821,12 @@ function ResolveModal({
       }}
       tabIndex={-1}
       autoFocus
-      onKeyDown={(e) => { if (e.key === 'Escape') onCancel() }}
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel()
+      }}
     >
       <div
         style={{
@@ -763,12 +841,16 @@ function ResolveModal({
           outline: 'none',
         }}
       >
-        <p style={{ margin: '0 0 1.25rem', fontWeight: 700, fontSize: '0.95rem', color: '#1c1714' }}>
+        <p
+          style={{ margin: '0 0 1.25rem', fontWeight: 700, fontSize: '0.95rem', color: '#1c1714' }}
+        >
           Leave a comment
         </p>
 
         <div style={{ marginBottom: '0.85rem' }}>
-          <label style={labelStyle}>Author <span style={{ opacity: 0.45, fontWeight: 400 }}>(optional)</span></label>
+          <label style={labelStyle}>
+            Author <span style={{ opacity: 0.45, fontWeight: 400 }}>(optional)</span>
+          </label>
           <input
             type="text"
             value={author}
@@ -780,7 +862,9 @@ function ResolveModal({
         </div>
 
         <div style={{ marginBottom: '1.25rem' }}>
-          <label style={labelStyle}>Note <span style={{ opacity: 0.45, fontWeight: 400 }}>(optional)</span></label>
+          <label style={labelStyle}>
+            Note <span style={{ opacity: 0.45, fontWeight: 400 }}>(optional)</span>
+          </label>
           <textarea
             value={comment}
             onChange={(e) => onCommentChange(e.target.value)}

@@ -45,8 +45,7 @@ export function getDayBounds(dateStr: string, timezone: string): { start: Date; 
     hour12: false,
   }).formatToParts(noonUTC)
 
-  const get = (type: string) =>
-    parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10)
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10)
 
   const tzHour = get('hour') % 24
   const offsetMs = ((tzHour - 12) * 3600 + get('minute') * 60 + get('second')) * 1000

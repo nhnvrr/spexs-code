@@ -74,9 +74,7 @@ async function main() {
       return
     }
 
-    await Promise.all(
-      recipients.map((to) => sendSummaryEmail({ to, snapshot, pdfBuffer })),
-    )
+    await Promise.all(recipients.map((to) => sendSummaryEmail({ to, snapshot, pdfBuffer })))
 
     console.log(`[summary] Done. Delivered to ${recipients.length} recipient(s).`)
   } finally {

@@ -22,10 +22,18 @@ export const ResolveEventSchema = z
     const hasAuthor = Boolean(data.author)
     const hasComment = Boolean(data.comment)
     if (hasAuthor && !hasComment) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Comment is required when author is provided', path: ['comment'] })
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Comment is required when author is provided',
+        path: ['comment'],
+      })
     }
     if (hasComment && !hasAuthor) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Author is required when comment is provided', path: ['author'] })
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Author is required when comment is provided',
+        path: ['author'],
+      })
     }
   })
 

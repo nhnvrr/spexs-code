@@ -228,7 +228,12 @@ export async function triggerWorkflowWithMetric(
   workflow: WorkflowWithRecipients,
   metric: Metric,
 ): Promise<
-  | { status: 'triggered'; event: WorkflowEvent; message: string; snapshot: Record<string, unknown> }
+  | {
+      status: 'triggered'
+      event: WorkflowEvent
+      message: string
+      snapshot: Record<string, unknown>
+    }
   | { status: 'already_open' }
   | { status: 'snoozed' }
   | { status: 'not_matched' }
@@ -334,7 +339,8 @@ export const workflowRouter = router({
     if (result.status === 'snoozed') {
       throw new TRPCError({
         code: 'CONFLICT',
-        message: 'This event is currently snoozed — notifications are suppressed until the snooze window ends',
+        message:
+          'This event is currently snoozed — notifications are suppressed until the snooze window ends',
       })
     }
 

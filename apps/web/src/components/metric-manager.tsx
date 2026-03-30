@@ -192,7 +192,10 @@ export function MetricManager() {
             </p>
           ) : (
             <div className="metrics-table-wrapper">
-              <table className="metrics-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
+              <table
+                className="metrics-table"
+                style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}
+              >
                 <thead>
                   <tr style={{ backgroundColor: '#e7e0d8' }}>
                     <HeaderCell>Name</HeaderCell>

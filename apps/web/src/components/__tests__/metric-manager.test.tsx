@@ -89,7 +89,9 @@ describe('MetricManager', () => {
     render(<MetricManager />)
 
     expect(screen.queryByText('Actions')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save value for cpu_usage' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Save value for cpu_usage' }),
+    ).not.toBeInTheDocument()
 
     const metricValueInput = screen.getByLabelText('Edit value for cpu_usage')
     await user.clear(metricValueInput)

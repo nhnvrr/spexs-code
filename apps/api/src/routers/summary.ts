@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { router, publicProcedure } from '../trpc/context.js'
-import { runDailySummary, todayIn, type DailySummarySnapshot } from '../jobs/daily-summary.service.js'
+import {
+  runDailySummary,
+  todayIn,
+  type DailySummarySnapshot,
+} from '../jobs/daily-summary.service.js'
 
 export const summaryRouter = router({
   latest: publicProcedure

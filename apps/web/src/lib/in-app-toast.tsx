@@ -11,7 +11,14 @@ export function showInAppToast({ workflowName, message }: InAppToastParams) {
   toast.custom(
     (id) => (
       <section className="spexs-in-app-toast" aria-label="In-app workflow notification">
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'flex-start' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            alignItems: 'flex-start',
+          }}
+        >
           <div style={{ minWidth: 0 }}>
             <p className="spexs-in-app-toast-eyebrow">In-app notification</p>
             <h3 className="spexs-in-app-toast-title">{workflowName}</h3>
